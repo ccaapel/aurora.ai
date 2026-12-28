@@ -26,6 +26,7 @@
     <button class="where" id="where" aria-label="all lessons"><span><b id="wt">&nbsp;</b><small id="wl">&nbsp;</small></span></button>
     <span class="sp"></span>
     <button class="vel" type="button"></button>
+    <button class="tog troca" id="antes" type="button" aria-label="previous situation" data-i="back" data-s="24"></button><button class="tog troca" id="depois" type="button" aria-label="next situation" data-i="fwd" data-s="24"></button>
     <button class="tog" id="ajuda" type="button" aria-label="how shadowing works" data-i="help" data-s="22"></button>
     <button class="tog" id="eye" aria-label="hide text" aria-pressed="false" data-i="eye" data-s="22"></button>
   </header>
@@ -59,12 +60,11 @@
   <div class="mico"><button type="button" class="miring" id="mi-ring" aria-label="start"><canvas id="mi-cv" width="400" height="400"></canvas><svg viewBox="0 0 24 24" id="mi-ico" aria-hidden="true"></svg></button><p id="mi-say" aria-live="polite"></p></div>
   <div class="mift" id="mi-foot"></div></div></dialog>
 <dialog id="como" aria-label="how shadowing works"><div class="folha"><div class="ftopo"><h2>Shadowing</h2><button type="button" class="x" aria-label="close" data-i="close" data-s="22"></button></div>
-  <p class="fg">Speak on top of the voice, like its shadow. Do not wait for the end.</p>
-  <ol><li><i data-i="listen" data-s="22"></i><p><b>Find the word</b>Listen first. Tap what is missing.</p></li>
-  <li><i data-i="repeat" data-s="22"></i><p><b>Say it together</b>Read and speak at the same time as them. Copy the music, not only the words.</p></li>
-  <li><i data-i="talk" data-s="22"></i><p><b>Keep going</b>The voice disappears. Do not stop. When it comes back, are you still together?</p></li>
-  <li><i data-i="mic" data-s="22"></i><p><b>Alone</b>Say it. Then hear them and hear you. Fix It shows one word to check. Tap any word to compare only that word.</p></li></ol>
-  <p class="fg">Use earphones and speak at full volume.</p></div></dialog>
+  <p class="fg">One tap. You hear it, then the microphone opens.</p>
+  <ol><li><i data-i="listen" data-s="22"></i><p><b>Listen</b>New words have a meaning under the sentence.</p></li>
+  <li><i data-i="mic" data-s="22"></i><p><b>Say it</b>Speak and stop. It closes alone. Then you hear your voice and see one word to check. Tap any word to compare only that word.</p></li>
+  <li><i data-i="talk" data-s="22"></i><p><b>Make your own</b>Answer a question with the same idea. You can speak or write.</p></li></ol>
+  <p class="fg">Arrows at the top change the situation. Arrows near the ring change the line. Want to hear it more times first? Tap Hear 1 Time.</p></div></dialog>
 <audio id="au" preload="auto"></audio>
 <script src="porta.js"></script>
 <script src="base.js"></script>
@@ -74,6 +74,7 @@
 <script src="voz.js"></script>
 <script src="som.js"></script>
 <script src="ouvido.js"></script>
+<script src="frase.js"></script>
 <script src="guia.js"></script>
 <script src="trilho.js"></script>
 <script src="sombra.js"></script>
