@@ -1,5 +1,5 @@
 // abre sem internet: a casca vem da rede quando dá e do aparelho quando não dá; áudio já ouvido fica guardado
-const V='ec-e571120aeb',AUDIO='ec-audio-83339dad02',CASCA=["./","index.html","estilo.css","porta.css","porta.js","base.js","icones.js","anel.js","formas.js","voz.js","som.js","ouvido.js","frase.js","guia.js","trilho.js","sombra.js","palavras.js","app.js","missao.js","inicio.js","cofre.json","dados.json.bin","manifest.webmanifest","icone-180.png"];
+const V='ec-8b19d983dd',AUDIO='ec-audio-83339dad02',CASCA=["./","index.html","estilo.css","porta.css","porta.js","base.js","icones.js","anel.js","formas.js","voz.js","som.js","ouvido.js","frase.js","guia.js","trilho.js","sombra.js","palavras.js","cartao.js","app.js","missao.js","inicio.js","cofre.json","dados.json.bin","manifest.webmanifest","icone-180.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(CASCA)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('ec-')&&k!==V&&k!==AUDIO).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;

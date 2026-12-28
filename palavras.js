@@ -46,7 +46,7 @@ function revela(){if(dica>1)return proxima();const k=dica?2:0,b=SH.q('.tempo[dat
   SH.falou();dica++;diz(l[x].t[k]);if(dica<2)pede();else{for(const y of SH.q('.sh-e').querySelectorAll('.vez'))y.classList.remove('vez');SH.tela('escolhe','next','tap a sentence to hear it')}}
 // acende só o que mudou de um tempo para o outro
 const marcaDif=(a,b)=>{const A=a.split(' ').map(lim);return b.split(' ').map(w=>A.includes(lim(w))?esc(w):'<mark>'+esc(w)+'</mark>').join(' ')};
-function diz(t){cala();const v=window.speechSynthesis;if(!v)return;const u=new SpeechSynthesisUtterance(t),q=v.getVoices().filter(y=>/^en[-_]US/i.test(y.lang));voz=q.find(y=>/premium|enhanced|natural/i.test(y.name))||q.find(y=>/samantha|ava|allison|google us|zira/i.test(y.name))||q[0];if(voz)u.voice=voz;u.lang='en-US';u.rate=.95*vel();v.speak(u)}
+function diz(t,ritmo){cala();const v=window.speechSynthesis;if(!v)return;const u=new SpeechSynthesisUtterance(t),q=v.getVoices().filter(y=>/^en[-_]US/i.test(y.lang));voz=q.find(y=>/premium|enhanced|natural/i.test(y.name))||q.find(y=>/samantha|ava|allison|google us|zira/i.test(y.name))||q[0];if(voz)u.voice=voz;u.lang='en-US';u.rate=ritmo||.95*vel();v.speak(u)}
 function cala(){try{if(window.speechSynthesis?.speaking||window.speechSynthesis?.pending)speechSynthesis.cancel()}catch(e){}}
 
 function proxima(){const w=l[x],a=K[w.w]||{r:0,novo:dia(Date.now())};if(!oculto){K[w.w]={at:Date.now(),r:a.r+1,novo:a.novo};if(ctx.ruim===w.w)K[w.w].ruim=1;store.set('ec-w',K)}ctx.ruim='';feitas++;gravaDia();

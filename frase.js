@@ -55,10 +55,13 @@ const REGRAS=[
  r(`\\b(i am|i'm|he is|he's|she is|she's|you are|you're|we are|we're|they are|they're) (?:not )?(go|eat|buy|speak|read|write|wear|learn|make|take|get|come|study|play|watch|work|sleep|cook)\\b`,(m,a,b)=>m.slice(0,-b.length)+ing(b.toLowerCase()),'After am, is, are, put ing on the verb.'),
  r(`\\benjoy(s|ed)? to (\\w+)\\b`,(m,a='',b)=>'enjoy'+a+' '+ing(b),'After enjoy, put ing on the verb.'),
  r('\\bsince (\\d+|two|three|four|five|six|seven|eight|nine|ten) (days|years|months|weeks|hours)\\b',(m,a,b)=>'for '+a+' '+b,'Use for with how long.'),
- r(`^(where|what|when|why|how) (you|they|we) (${VV}|have)\\b`,(m,a,b,c)=>a+' do '+b+' '+c,'In a question, use do.'),r(`^(where|what|when|why|how) (he|she) (${VV}|has|have|${TT})\\b`,(m,a,b,c)=>a+' does '+b+' '+(c.toLowerCase()==='has'?'have':TER[c.toLowerCase()]||c),'In a question, use does.')];
+ r(`^(where|what|when|why|how) (you|they|we) (${VV}|have)\\b`,(m,a,b,c)=>a+' do '+b+' '+c,'In a question, use do.'),r(`^(where|what|when|why|how) (he|she) (${VV}|has|have|${TT})\\b`,(m,a,b,c)=>a+' does '+b+' '+(c.toLowerCase()==='has'?'have':TER[c.toLowerCase()]||c),'In a question, use does.'),
+ // Pedro, 28/12/2026: "My brother will say car in the next week" passava como certa
+ r('\\bin (?:the )?(next|last|this) (week|month|year|weekend)\\b',(m,a,b)=>a+' '+b,'Say next week, with no in the.'),
+ r('\\b((?:will|won\'t|would|can|could|might|to|always|never|don\'t|doesn\'t|didn\'t) (?:say)) (?:(a|an) )?(?!(?:yes|no|hi|hello|bye|goodbye|goodnight|sorry|thanks|thank|something|anything|nothing|everything|it|that|this|these|those|so|what|how|when|where|why|who|whose|which|to|please|okay|ok|me|you|him|her|us|them|again|i|he|she|we|they|is|are|was|were|for|about|only|just|one|two|three|word|words|name|names|hey|wow|oh|if|whether|there|here|in|on|at|quarter|half|happy|merry|congratulations|cheese|a|an|the|my|his|your|our|their|its|not|never|all|out|back|good|well|more|less|like|as|by|with|from|after|before|now|then|today|tonight|tomorrow|yesterday|later|first|last)\\b)([a-z]+)\\b(?! (?:to|that|is|are|was|were|and|or)\\b)',(m,a,d,n)=>a+' no to '+(d||'a')+' '+n,'Say no to a thing, or yes to it.')];
 // devolve a frase certa e o porquê do primeiro erro; por = null quando nada foi achado
-function corrige(t){let s=String(t).replace(/[‘’]/g,"'").replace(/\s+/g,' ').trim(),por=null;for(let v=0;v<2;v++)for(const x of REGRAS)s=s.replace(x.p,(...a)=>{const n=typeof x.f==='string'?x.f:x.f(...a);if(n.toLowerCase()!==a[0].toLowerCase())por=por||x.w;return n});
-  s=s.replace(/\bi\b(?=$|[ ',.!?])/g,'I').replace(/^\w/,c=>c.toUpperCase());return {t:s,por}}
+function corrige(t){let s=String(t).replace(/[‘’]/g,"'").replace(/\s+/g,' ').trim(),por=[];for(let v=0;v<2;v++)for(const x of REGRAS)s=s.replace(x.p,(...a)=>{const n=typeof x.f==='string'?x.f:x.f(...a);if(n.toLowerCase()!==a[0].toLowerCase()&&!por.includes(x.w))por.push(x.w);return n});
+  s=s.replace(/\bi\b(?=$|[ ',.!?])/g,'I').replace(/^\w/,c=>c.toUpperCase());return {t:s,por:por.slice(0,2).join(' ')||null}}
 
 /* ---------- a pergunta de cada pedaço e as palavras novas que ele tem ---------- */
 // a pergunta vem no pedaço que termina a frase dela
@@ -76,4 +79,53 @@ function ouve(parcial,fim){cala();if(!SR)return fim(null);const x=rc=new SR();x.
   x.onresult=e=>{t=[...e.results].map(r=>r[0].transcript.trim()).join(' ');parcial(t);clearTimeout(t0);t0=setTimeout(()=>acaba(t),1800)};
   x.onerror=e=>acaba(e.error==='no-speech'||e.error==='aborted'?t:t||null);x.onend=()=>acaba(t);
   t0=setTimeout(()=>{if(!abriu)acaba(null)},6000);try{x.start()}catch(e){acaba(null)}}
-return {corrige,idea,novas,ouve,cala,pronto:()=>{const f=rc?.onend;f?.()},ouvindo:()=>!!rc,sabe:()=>!!SR,regras:REGRAS.length}})();
+/* ---------- a frase dele antes, agora e depois (Pedro, 28/12/2026) ----------
+   acha o primeiro verbo depois de quem faz e troca o tempo dele; ontem, hoje e amanhã trocam juntos.
+   Frase que ele não entende (pergunta, sem verbo conhecido) fica sem os três tempos, nunca com um errado */
+const SER={i:['was','am'],he:['was','is'],she:['was','is'],it:['was','is']},CONTR={"i'm":'I am',"you're":'you are',"we're":'we are',"they're":'they are',"he's":'he is',"she's":'she is',"it's":'it is',"i'll":'I will',"you'll":'you will',"we'll":'we will',"they'll":'they will',"he'll":'he will',"she'll":'she will'};
+const QUANDO=[[/^(yesterday|today|tomorrow)$/i,['yesterday','today','tomorrow']],[/^(tonight)$/i,['last night','tonight','tomorrow night']]];
+const reg=v=>/e$/.test(v)?v+'d':/[^aeiou]y$/.test(v)?v.slice(0,-1)+'ied':/^(stop|plan|drop|shop|chat|jog|hug|prefer)$/.test(v)?v+v.at(-1)+'ed':v+'ed';
+const passado=v=>PAS[v]||reg(v),daBase=x=>BASE[x]||(x.endsWith('ied')&&V.includes(x.slice(0,-3)+'y')?x.slice(0,-3)+'y':V.find(v=>reg(v)===x))||null;
+function quando(w,k){const r=[];for(let x=0;x<w.length;x++){const y=w[x],l=y.toLowerCase().replace(/[^a-z]/g,''),p=y.match(/[.,!?]*$/)[0];
+  const n=w[x+1]?.toLowerCase().replace(/[^a-z]/g,'');
+  if(/^(last|this|next)$/.test(l)&&/^(week|month|year|weekend|night|monday|tuesday|wednesday|thursday|friday|saturday|sunday|summer|winter|semester)$/.test(n||'')){r.push(l==='last'&&n==='night'||k!==0&&n==='night'?(k===1?'tonight':k===2?'tomorrow':'last'):['last','this','next'][k]);if(n==='night'&&k){x++;r.push(k===1?'':'night'+(w[x].match(/[.,!?]*$/)[0]));if(!r.at(-1))r.pop();}continue}
+  const q=QUANDO.find(([e])=>e.test(l));if(q){r.push(q[1][k]+p);continue}
+  r.push(y)}return r}
+function tempos(t){let w=String(t).trim().replace(/[.!]+$/,'').split(/\s+/);if(/[?"]/.test(t)||/[.!?;:]/.test(w.join(' '))||w.length<2||w.length>16)return null;
+  w=w.flatMap((y,k)=>{const c=CONTR[y.toLowerCase()];return c?(k&&c[0]!=='I'?c.toLowerCase():c).split(' '):[y]});
+  const L=w.map(y=>y.toLowerCase().replace(/[^a-z']/g,''));let v=-1,tipo='',base='';
+  for(let k=1;k<Math.min(L.length,5);k++){const x=L[k];
+    if(/^(will|won't|am|is|are|was|were|can|can't|could|don't|doesn't|didn't|isn't|aren't|wasn't|weren't)$/.test(x)){v=k;tipo=x;break}
+    if(TER[x]||x==='has'){v=k;tipo='agora';base=x==='has'?'have':TER[x];break}
+    if(V.includes(x)||x==='have'){v=k;tipo='agora';base=x;break}
+    const b=daBase(x);if(b){v=k;tipo='antes';base=b;break}}
+  // quem faz vem antes do verbo, sem vírgula; nascer não tem agora nem depois
+  if(v<1||/[,]/.test(w.slice(0,v).join(' '))||L[v+1]==='born')return null;
+  // quem faz, sem o quando que vem antes (Yesterday I...)
+  const suj=L.slice(0,v).filter((x,k,l)=>!/^(yesterday|today|tomorrow|tonight|now|then)$/.test(x)&&!(/^(last|this|next)$/.test(x)&&l[k+1])&&!(k&&/^(last|this|next)$/.test(l[k-1]))),um=suj.length===1?suj[0]:null,eu=um==='i',terc=um?/^(he|she|it|this|that)$/.test(um)||!/^(i|you|we|they|these|those|people)$/.test(um)&&!/s$/.test(um):!suj.includes('and')&&!/s$/.test(suj.at(-1))&&!/^(we|they|you)$/.test(suj[0]);
+  let resto=w.slice(v+1),f;const ser=()=>eu?['was','am','will be']:terc?['was','is','will be']:['were','are','will be'];
+  const neg=/n't$/.test(tipo)||resto[0]?.toLowerCase()==='not';if(resto[0]?.toLowerCase()==='not')resto=resto.slice(1);
+  if(/^(am|is|are|was|were|isn't|aren't|wasn't|weren't)$/.test(tipo)){
+    if(resto[0]?.toLowerCase()==='going'&&resto[1]?.toLowerCase()==='to'&&resto[2]){base=resto[2].toLowerCase().replace(/[^a-z]/g,'');resto=resto.slice(3);if(!V.includes(base)&&!PAS[base])return null;tipo='will'}
+    else{const s=ser();f=neg?[s[0]+"n't",eu?'am not':s[1]+"n't","won't be"]:s;return monta(w.slice(0,v),f,resto,/^(was|were|wasn't|weren't)$/.test(tipo)?0:1)}}
+  if(/^(will|won't|can|can't|could|don't|doesn't|didn't)$/.test(tipo)){base=base||resto[0]?.toLowerCase().replace(/[^a-z]/g,'');resto=tipo==='will'&&w[v+1]&&base===L[v+1]?resto.slice(1):tipo==='will'?resto:resto.slice(1);
+    // verbo que ele não conhece: só onde não precisa do passado dele (can, could e as negações)
+    if(!base||!/^[a-z]+$/.test(base)||/^(a|an|the|my|your|his|her|our|their|not|very|really|so|too|to)$/.test(base)||(!V.includes(base)&&!PAS[base]&&base!=='be'&&/^(will|don't|doesn't)$/.test(tipo)))return null;
+    if(/^can/.test(tipo)||tipo==='could')return monta(w.slice(0,v),neg?["couldn't "+base,"can't "+base,"won't be able to "+base]:['could '+base,'can '+base,'will be able to '+base],resto,tipo==='could'?0:1);
+    const k=/^(will|won't)$/.test(tipo)?2:tipo==="didn't"?0:1;
+    if(base==='be'){const s=ser();return monta(w.slice(0,v),neg?[s[0]+"n't",eu?'am not':s[1]+"n't","won't be"]:s,resto,k)}
+    f=neg?["didn't "+base,(terc?"doesn't ":"don't ")+base,"won't "+base]:[passado(base),terc?es(base):base,'will '+base];return monta(w.slice(0,v),f,resto,k)}
+  f=[passado(base),terc?es(base):base,'will '+base];return monta(w.slice(0,v),f,resto,tipo==='antes'?0:1)}
+function monta(suj,f,resto,dele){const t=[0,1,2].map(k=>{const x=[...quando(suj,k),f[k],...quando(resto,k)].join(' ');return x[0].toUpperCase()+x.slice(1)+'.'});return {t,k:dele}}
+
+/* ---------- a IA do próprio navegador, quando ele tem (Chrome no computador): pega o que as regras não pegam ---------- */
+let ses=null,tem=null;
+async function temIA(){if(tem!==null)return tem;const LM=self.LanguageModel;if(!LM){tem=false;return tem}
+  try{tem=(await LM.availability({expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]}))==='available'}catch(e){tem=false}return tem}
+async function ia(t,q){if(!await temIA())return null;try{
+  ses=ses||await self.LanguageModel.create({expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}],initialPrompts:[{role:'system',content:'You are a kind English teacher. Your student is Brazilian, level A2. Check his answer for grammar mistakes and wrong or missing words. Keep his idea and as many of his words as you can. If the sentence is correct, say ok true and do not change it. The reason is in very simple English, at most 16 words.'}]});
+  const s=await ses.clone(),r=await Promise.race([s.prompt('Question: '+q+'\nHis answer: '+t,{responseConstraint:{type:'object',properties:{ok:{type:'boolean'},fixed:{type:'string'},why:{type:'string'}},required:['ok','fixed','why']}}),new Promise(z=>setTimeout(()=>z(null),12000))]);
+  s.destroy?.();if(!r)return null;const j=JSON.parse(r),a=x=>String(x).toLowerCase().replace(/[^a-z' ]/g,'').replace(/\s+/g,' ').trim();
+  return j.ok||!j.fixed||a(j.fixed)===a(t)?{ok:1}:{t:String(j.fixed).trim(),por:String(j.why||'').trim()||'Look at the green words.'}}catch(e){return null}}
+
+return {corrige,idea,novas,ouve,cala,tempos,ia,temIA,pronto:()=>{const f=rc?.onend;f?.()},ouvindo:()=>!!rc,sabe:()=>!!SR,regras:REGRAS.length}})();

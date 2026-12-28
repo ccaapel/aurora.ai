@@ -54,7 +54,7 @@ function junto(){escreve();q('.sh-e').innerHTML=W?W.significado():novas();tela('
 // a voz e as palavras somem no mesmo trecho; ele continua. Quando a voz volta, ele ouve sozinho se está junto. O trecho cresce até sobrar só a primeira palavra
 function cai(){const t=P0().w.length,m=sumindo(),x=m>1?n/(m-1):.5,c=Math.max(1,Math.round((t-1)*(.34+.66*x))),a=t<2?0:1+Math.floor((t-1-c)/2);buraco=[a,Math.min(t,a+c)];
   escreve();tela('play','pause',vez('keep going',Math.min(VEZES[vz],juntas()+n+1)));ouve(buraco,()=>{marcaMudo(false);falou();if(++n<sumindo())later(roda,450);else later(()=>W?W.segue():vai('so'),500)})}
-function marcaMudo(v){if(v===mudo)return;mudo=v;box.classList.toggle('mudo',v)}
+function marcaMudo(v){if(v===mudo)return;mudo=v;box.classList.toggle('mudo',v);if(v&&fase==='cai')say('you say it')}
 // o microfone abre sozinho: ele toca uma vez para ouvir e já fala (Pedro, 28/12/2026)
 function so(){escreve();q('.sh-e').innerHTML=novas();botoes([['Hear Again','denovo']]);grava()}
 // palavras novas da fala, explicadas em inglês simples, e acesas na frase
@@ -125,6 +125,10 @@ function fix(){if(alvoFix===null)return vai('so');escreve();const a=Math.max(0,a
   tela('play','pause',n?'now at their speed':'slowly first');SOM.toca(sit,perto(alvoFix),null,()=>{falou();if(++n<2)later(roda,500);else later(()=>vai('so'),400)},n?0:.7*vel())}
 // tocar numa palavra depois de gravar: a deles e a dele, só ela
 function umaPalavra(k){const p=meu?.ps?.[k];if(!p)return;halt();const w=P0().w[k];tela('echo','pause',limpa(w.t));marca('eles');SOM.toca(sit,{s:w.s-.05,e:w.e+.08,w:[w]},null,()=>later(()=>{marca('eu');SOM.poe(meu.url,1);seg(Math.max(0,meu.lead+p.s-.06),Math.min(meu.total-.02,meu.lead+p.e+.08),()=>{SOM.volta();mostraFix();pronto(medida)})},200))}
+// a palavra na voz do curso, bem devagar (mais ainda se ela é curta), e depois limpa e sozinha na voz do aparelho. O anel recomeça a fala
+function soPalavra(k){const x=P0().w[k];if(!x)return;WO.cala();halt();marca('');pausado=null;tela('paused','play',limpa(x.t));SOM.toca(sit,{s:x.s-.05,e:x.e+.08,w:[x]},null,()=>{SOM.volta();later(()=>WO.diz(limpa(x.t),.6),150)},x.e-x.s<.25?.5:.65);
+  // o áudio do aparelho travou no zero: a palavra sai na outra voz, nunca silêncio
+  const r=run;setTimeout(()=>{if(r===run&&stopAt!==null&&!au.currentTime){halt();SOM.volta();WO.diz(limpa(x.t),.6)}},2500)}
 const pronto=t=>{marca('');tela('escolhe','repeat',t)};
 const marca=t=>{tocando=t;for(const b of box.querySelectorAll('.fita'))b.classList.toggle('toca',b.classList.contains(t))};
 function tocaEles(f){SOM.volta();marca('eles');tela('echo','pause','them');ouve(null,f)}
@@ -139,9 +143,15 @@ function caixa(t){q('.sh-e').innerHTML='<form class="minha"><input type="text" a
   i.onfocus=()=>{if(FR.ouvindo()){FR.cala();turn=null;tela('escolhe','mic','write your sentence')}};q('.minha').onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.blur();confere(v)}}}
 function ouveEle(){const r=run;if(!FR.sabe())return tela('escolhe','mic','use the mic on your keyboard');sessao('play-and-record');tela('turn','mic','speak now','stop');turn={t0:performance.now(),d:25000};
   FR.ouve(t=>{if(r===run&&q('.minha input'))q('.minha input').value=t},t=>{sessao('auto');if(r!==run)return;turn=null;if(t)confere(t);else tela('escolhe','mic',t===null?'use the mic on your keyboard':'i did not hear you. tap the ring')})}
-function confere(t){halt();falou();tentou=t;const c=FR.corrige(t),w=c.t.split(' '),g=c.por?compare(w,t):[],curta=t.split(/\s+/).length<3;
-  q('.sh-e').innerHTML='<div class="dele'+(c.por?'':' bem')+'">'+(c.por?'<small>'+esc(t)+'</small>':'')+'<p>'+w.map((x,k)=>g.includes(k)?'<mark>'+esc(x)+'</mark>':esc(x)).join(' ')+'</p><small>'+esc(c.por||(curta?'Good. Can you say a longer one?':'No mistakes found.'))+'</small></div><button type="button" class="outro" data-f="ex"><small>Another way</small><span>'+esc(ideia.ex)+'</span></button>';
-  botoes([['Again','cria',c.por?'sim':''],['Next','segue',c.por?'':'sim']]);tela('escolhe','mic',c.por?'look at the green':'you made it');if(!c.por)acerto()}
+function confere(t){halt();falou();tentou=t;const c=FR.corrige(t),curta=t.split(/\s+/).length<3;mostra(t,c,curta);
+  // o navegador do computador tem IA: ela confere o que as regras não pegaram (o sentido, a palavra que falta)
+  if(!c.por&&!curta)FR.temIA().then(v=>{if(!v||tentou!==t||fase!=='cria')return;q('.dele.bem > small:last-child')&&(q('.dele.bem > small:last-child').textContent='Checking...');
+    FR.ia(t,ideia.q).then(x=>{if(tentou!==t||fase!=='cria')return;if(x?.t){const y=FR.corrige(x.t);mostra(t,{t:y.t,por:x.por},false)}else mostra(t,c,false,true)})})}
+let tres3=null;
+function mostra(t,c,curta,viu){const w=c.t.split(' '),g=c.por?compare(w,t):[],tt=FR.tempos(c.t);
+  const tres=tt?'<div class="tres seus">'+tt.t.map((x,k)=>'<button type="button" class="tempo'+(k===tt.k?' dele-t':'')+'" data-f="t'+k+'"><small>'+['Before','Now','Later'][k]+'</small><span>'+x.split(' ').map((y,m)=>tt.t[1].split(' ')[m]===y?esc(y):'<mark>'+esc(y)+'</mark>').join(' ')+'</span></button>').join('')+'</div>':'';
+  q('.sh-e').innerHTML='<div class="dele'+(c.por?'':' bem')+'">'+(c.por?'<small>'+esc(t)+'</small>':'')+'<p>'+w.map((x,k)=>'<span class="pw">'+(g.includes(k)?'<mark>'+esc(x)+'</mark>':esc(x))+'</span>').join(' ')+'</p><small>'+esc(c.por||(curta?'Good. Can you say a longer one?':'No mistakes found.'))+'</small></div>'+'<div class="depois4">'+tres+'<button type="button" class="outro" data-f="ex"><small>Another way</small><span>'+esc(ideia.ex)+'</span></button></div>';
+  tres3=tt;botoes([['Again','cria',c.por?'sim':''],['Next','segue',c.por?'':'sim']]);tela('escolhe','mic',c.por?'look at the green':'you made it');if(!c.por&&!viu)acerto()}
 
 /* ---------- fim de cada fala e da cena ---------- */
 function segue(){if(!oculto){const f=(i+1)/ps.length;if((P[sit.id]||0)!==15)[1,2,4].forEach((b,k)=>{if(f>=(k+1)/4&&!((P[sit.id]||0)&b))mark(sit.id,b)})}
@@ -152,19 +162,29 @@ function fim(){halt();delete L[sit.id];store.set('ec-sh',L);mark(sit.id,8);grava
   q('.sh-t').innerHTML=ditas+' lines<br>out loud';q('.sh-t').classList.remove('longa');q('.sh-e').innerHTML='';botoes([['Again','outra'],[s.t,'>'+s.id,'sim']]);tela('done','next',sit.t);acerto(3)}
 
 /* ---------- toques ---------- */
-box.addEventListener('click',e=>{const y=e.target.closest('.sh-t .w');if(y&&fase==='eco'&&st==='escolhe'&&meu?.ps)return umaPalavra([...q('.sh-t').querySelectorAll('.w')].indexOf(y));const b=e.target.closest('[data-f]');if(!b||b===box||swiped)return;const f=b.dataset.f;
+// um toque: só aquela palavra, devagar. Dois toques: o cartão dela. Na palavra que falta, nada (Pedro, 28/12/2026)
+box.addEventListener('click',e=>{const y0=e.target.closest('.sh-t .w'),y=y0&&fase!=='catch'&&!y0.classList.contains('som')?y0:null,pw=y||e.target.closest('.dele .pw');
+  if(pw&&!swiped&&CT.dois(pw))return CT.abre(pw.textContent);
+  if(y&&fase==='eco'&&st==='escolhe'&&meu?.ps)return umaPalavra([...q('.sh-t').querySelectorAll('.w')].indexOf(y));
+  if(y&&!swiped&&fase!=='cena'&&fase!=='fim'&&fase!=='cria'&&fase!=='troca')return soPalavra([...q('.sh-t').querySelectorAll('.w')].indexOf(y));
+  const z=y||e.target.closest('.dele .pw');if(z&&!swiped)return WO.diz(limpa(z.textContent),.6);const nv=e.target.closest('.novas div');if(nv&&!swiped)return CT.abre(nv.children[0].textContent,nv.children[1].textContent);const b=e.target.closest('[data-f]');if(!b||b===box||swiped)return;const f=b.dataset.f;
   if(W&&W.toque(f,b))return;
-  if(f==='fix'||f==='cria')return vai(f);if(f==='depois')return depois();if(f==='ex')return WO.diz(ideia.ex);
+  if(f==='fix'||f==='cria')return vai(f);if(/^t[012]$/.test(f)&&fase==="cria"&&tres3)return WO.diz(tres3.t[+f[1]]);if(f==='depois')return depois();if(f==='ex')return WO.diz(ideia.ex);
   if(f[0]==='=')responde(b);else if(f==='denovo')vai('junto');else if(f==='segue')segue();else if(f==='outra')comeca();else if(f[0]==='>')open(S.findIndex(s=>s.id===f.slice(1)),{play:true});
   else if(fase==='eco'&&meu){halt();(f==='eu'?tocaEu:tocaEles)(()=>pronto(medida))}});
-function anel(){if(W&&W.anel())return;if(st==='idle')return start();if(st==='done')return open(S.indexOf(suggest().s),{play:true});if(st==='paused')return roda();
-  if(st==='turn')return fase==='cria'?FR.pronto():para();if(fase==='cria')return vai('cria');if(st==='escolhe')return roda();pausa()}
-function pausa(){if(!fase||fase==='fim'||st==='idle'||st==='paused')return;halt();gravaDia();marca('');tela('paused','play','paused')}
+function anel(){if(W&&W.anel())return;if(st==='idle')return start();if(st==='done')return open(S.indexOf(suggest().s),{play:true});if(st==='paused'){if(pausado)return continua();WO.cala();halt();return roda()}
+  if(st==='turn')return fase==='cria'?FR.pronto():para();if(fase==='cria')return vai('cria');if(st==='escolhe'&&fase==='eco'&&meu){halt();return tocaEles(()=>pronto(medida))}if(st==='escolhe')return roda();pausa()}
+// pausar no meio da voz guarda o ponto: tocar de novo continua dali (Lupa, 28/12/2026: antes recomeçava do zero)
+let pausado=null;
+function pausa(){if(!fase||fase==='fim'||st==='idle'||st==='paused')return;
+  if(!au.paused&&stopAt!==null&&st!=='turn'){au.pause();pausado={st,dito:$('say').textContent};gravaDia();tela('paused','play','paused');return}
+  halt();gravaDia();marca('');tela('paused','play','paused')}
+function continua(){const p=pausado;pausado=null;tela(p.st,'pause',p.dito);au.play().catch(()=>{halt();roda()})}
 function lado(d){if(W)return W.lado(d,fase);if(!fase||fase==='fim'||st==='idle')return open(cur+d);
   if(d>0)return fase==='cena'?fim():segue();const k=fase==='cena'?ps.length-1:i-1;if(k<0)return open(cur-1,{play:true});i=k;L[sit.id]=i;if(!oculto)store.set('ec-sh',L);entraPedaco()}
 for(const [id,d] of [['antes',-1],['depois',1]])$(id).onclick=()=>open(cur+d,{play:true});
 // chamado por halt(): nada desta tela continua tocando ou gravando
-function solta(){marcaMudo(false);WO.cala();FR.cala();if(fluxo||rec){const m=rec;rec=null;try{m?.stop()}catch(e){}fechaMic()}SOM.volta();q('.sh-f').style.visibility=''}
+function solta(){pausado=null;marcaMudo(false);WO.cala();FR.cala();if(fluxo||rec){const m=rec;rec=null;try{m?.stop()}catch(e){}fechaMic()}SOM.volta();q('.sh-f').style.visibility=''}
 function fora(){fase='';W=null;box.hidden=true;lados()}
 function tick(t){if(!P0()||fase==='fim'||fase==='fix'||fase==='cria'||tocando==='eu')return;
   if(fase==='cena'){let k=i;while(k<ps.length-1&&t>=ps[k+1].s-.05)k++;if(k!==i){i=k;escreve();anima(q('.sh-m'),[{opacity:.2,translate:'0 20px'},{opacity:1,translate:'0 0'}],{duration:260})}}

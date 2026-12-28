@@ -55,7 +55,7 @@ new ResizeObserver(()=>{if(sit){fit();paint()}}).observe($('stage'));
 
 /* ---------- áudio ---------- */
 function seg(a,b,then){const r=run;stopAt=b;onEnd=()=>{if(r===run)then()};
-  const go=()=>{au.currentTime=a;au.play().catch(()=>{if(r===run){halt();st='idle';label();say('tap the ring')}})};
+  const go=()=>{au.currentTime=a;au.play().catch(e=>{/* pausar antes de o som sair cancela o play: não é falta de permissão */if(e?.name!=='AbortError'&&r===run){halt();st='idle';label();say('tap the ring')}})};
   if(au.src&&au.readyState)go();else if(au.src)au.addEventListener('loadedmetadata',()=>{if(r===run)go()},{once:true});else{const antes=$('say').textContent;say('loading');wait=()=>{if(r===run){say(antes);seg(a,b,then)}};som()}}
 function myTurn(f,then){const r=run,d=Math.max(1.6,(f.e-f.s)*1.2/(vel())+.7);st='turn';say('your turn');turn={t0:performance.now(),d:d*1000};
   timer=setTimeout(()=>{if(r!==run)return;turn=null;then()},d*1000)}
