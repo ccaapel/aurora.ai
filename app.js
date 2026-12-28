@@ -9,10 +9,10 @@ const bits=id=>{const m=P[id]||0;return [1,2,4,8].filter(b=>m&b).length};
 function load(s){return blobs[s.id]||(blobs[s.id]=fetch('a/'+s.id+'.mp3').then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{delete blobs[s.id];throw e}))}
 
 /* ---------- uma situation ---------- */
-function halt(){run++;MIC.para();clearTimeout(timer);timer=null;turn=null;stopAt=null;onEnd=null;au.pause()}
+function halt(){run++;MIC.para();SH.solta();clearTimeout(timer);timer=null;turn=null;stopAt=null;onEnd=null;au.pause()}
 const quem=q=>sit.c[q]||q;
 function open(i,opt={}){
-  halt();own='';cur=(i+S.length)%S.length;sit=S[cur];missed={};using=false;li=0;closeGuide();
+  halt();WO.solto();own='';cur=(i+S.length)%S.length;sit=S[cur];missed={};using=false;li=0;closeGuide();
   $('wt').textContent=sit.t;$('wl').textContent='English '+sit.b+' · Lesson '+sit.l+' · '+sit.n+' of '+doLes(sit.b,sit.l).length;
   let k=0;$('h1').innerHTML=sit.t.split(' ').map(w=>'<span>'+[...w].map(c=>'<i style="--i:'+(k++)+'">'+esc(c)+'</i>').join('')+'</span>').join(' ');$('h1').setAttribute('aria-label',sit.t);
   const L=lesson(sit);$('learn').textContent=L.c;$('gram').textContent=L.g.split('; ').slice(0,2).join(' · ');fit();
@@ -35,11 +35,11 @@ function fit(){const h=$('h1'),box=$('stage'),k=[sit.id,box.clientWidth,box.clie
     let a=30,b=Math.floor(Math.min(box.clientHeight*.8,box.clientWidth*.31));while(a<b){const m=Math.ceil((a+b)/2);if(cabe(m))a=m;else b=m-1}h.style.fontSize=a+'px';h.classList.remove('fit');return}
   let s=Math.min(132,box.clientWidth*.31);const room=box.clientHeight*.86;h.style.fontSize=s+'px';
   while(s>30&&([...h.children].some(w=>w.offsetWidth>box.clientWidth)||h.offsetHeight+$('learn').offsetHeight+$('gram').offsetHeight+22>room)){s-=3;h.style.fontSize=s+'px'}h.classList.remove('fit')}
-function setMode(m){halt();gravaDia();feito.clear();if(mode==='write')$('q').value='';wait=null;mode=m;st='idle';li=0;missed={};using=false;body.classList.remove('live');body.dataset.mode=m;steps();paint();label();hint()}
+function setMode(m){halt();gravaDia();feito.clear();if(mode==='write')$('q').value='';wait=null;mode=m;st='idle';li=0;missed={};using=false;body.classList.remove('live');body.dataset.mode=m;steps();paint();label();hint();if(sombra)SH.fora()}
 function steps(){rail();const m=P[sit.id]||0;$('steps').innerHTML=MODES.map((k,i)=>'<button type="button" data-m="'+k+'" aria-label="'+k+'" aria-pressed="'+(k===mode)+'" class="'+(k===mode?'on ':'')+(m&(1<<i)?'done':'')+'">'+svg(k)+'<span>'+k+'</span></button>').join('')}
 function icon(k){$('ico').innerHTML=ICO[k]}
 function say(t){$('say').textContent=t}
-function label(){icon(st==='idle'?'play':st==='done'?'next':'pause');$('ring').setAttribute('aria-label',st==='idle'?mode:st==='done'?'next situation':'pause');if(st==='idle')say(mode)}
+function label(){icon(st==='idle'?'play':st==='done'?'next':'pause');$('ring').setAttribute('aria-label',st==='idle'?mode:st==='done'?'next situation':'pause');if(st==='idle')say(sombra?'':mode)}
 function hint(){$('q').placeholder=fixing?'write it right':mode==='write'&&st!=='idle'&&st!=='done'?'write what you hear':using?'your answer':'write, ask or find'}
 
 /* ---------- falas na tela ---------- */
@@ -64,7 +64,7 @@ let ks=null;
 function keys(){if(ks?.s===sit)return ks.k;const ps=(lesson(sit).p||[]).map(p=>new RegExp(p.has));
   const nota=f=>{const n=f.w.length,t=clean(f.w.map(w=>w[0]).join(' '));return 3*Math.min(2,ps.filter(p=>p.test(t)).length)+(n>=4&&n<=10?3:n===3?1:n>10?-1:-4)-(/\d.*\d/.test(t)?3:0)};
   ks={s:sit,k:sit.f.map((f,j)=>[nota(f),j]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,2).map(a=>a[1]).sort((a,b)=>a-b)};return ks.k}
-function start(from=0){halt();closeGuide();using=false;own='';li=from;if(mode==='write')li=keys().find(j=>j>=from)??keys()[0];st='play';body.classList.add('live');missed={};label();hint();paint();say(mode);
+function start(from=0){if(sombra)return SH.comeca();halt();closeGuide();using=false;own='';li=from;if(mode==='write')li=keys().find(j=>j>=from)??keys()[0];st='play';body.classList.add('live');missed={};label();hint();paint();say(mode);
   ({listen,repeat,write:dictate,talk})[mode]()}
 // falas já feitas no passo atual: o passo só conta quando todas passaram, também se ele começou pelo meio
 const feito=new Set();const completo=()=>(mode==='write'?keys():sit.f.map((_,j)=>j)).every(j=>feito.has(j));
@@ -87,6 +87,7 @@ function finish(){const i=MODES.indexOf(mode);feito.add(li);if(completo())mark(s
 /* ---------- o anel conduz ---------- */
 let toque=0;
 $('ring').onclick=e=>{if(e.detail){const t=performance.now();if(t-toque<350)return;toque=t} // toque duplo vale um
+  if(sombra)return SH.anel();
   if(st==='idle')return start();
   if(st==='done')return open(cur+1);
   if(st==='write'){const f=sit.f[li];return seg(f.s,f.e,()=>{})}
@@ -95,7 +96,7 @@ $('ring').onclick=e=>{if(e.detail){const t=performance.now();if(t-toque<350)retu
   pause()};
 let go=()=>{},prox='repeat';
 // abriu o mapa ou saiu do app: nada toca nem começa sozinho
-function sossega(){if(st==='play'||st==='turn'||st==='echo')pause();else if(st==='between')setMode(prox);else if(st==='write')halt()}
+function sossega(){if(sombra)return SH.pausa();if(st==='play'||st==='turn'||st==='echo')pause();else if(st==='between')setMode(prox);else if(st==='write')halt()}
 function pause(t='paused'){halt();gravaDia();st='paused';icon('play');$('ring').setAttribute('aria-label','go on');say(t)}
 function resume(){const keep=missed;start(li);missed=keep;paint()}
 $('steps').onclick=e=>{const b=e.target.closest('button');if(b){setMode(b.dataset.m);start();if(b.dataset.m==='write')$('q').focus({preventScroll:true})}};
@@ -105,7 +106,7 @@ $('reel').onclick=e=>{const b=e.target.closest('button');if(!b||swiped)return;co
   if(mode==='write'){if(j===li&&st==='write')$('ring').click();return}
   if(mode==='listen'){halt();li=j;st='play';label();paint();return seg(sit.f[j].s,sit.f[j].e,()=>{feito.add(j);pause('listen')})}
   start(j)};
-$('prev').onclick=()=>open(cur-1);$('next').onclick=()=>open(cur+1);
+$('prev').onclick=()=>sombra?SH.lado(-1):open(cur-1);$('next').onclick=()=>sombra?SH.lado(1):open(cur+1);
 /* arrastar troca de situation: o gesto começa no palco e acaba onde o dedo soltar. Todo toque novo apaga o anterior */
 let swipe=null,swiped=false;
 addEventListener('pointerdown',e=>{swiped=false;swipe=e.isPrimary&&$('stage').contains(e.target)?{id:e.pointerId,x:e.clientX,y:e.clientY}:null},true);
@@ -124,8 +125,9 @@ let last=0;
 function frame(now){requestAnimationFrame(frame);if(!sit)return;conta(now-last);const dt=Math.min(50,now-last);last=now;
   const t=au.currentTime,on=!au.paused;drawRing(now,dt,t,on);falaForma(on);
   if(on){
-    if(mode==='listen'&&stopAt>sit.f[li].e+.2){let j=li;while(j<sit.f.length-1&&t>=sit.f[j+1].s-.05)j++;if(j!==li){for(;li<j;li++)feito.add(li);paint()}}
-    if(mode!=='write'){const f=sit.f[li],el=$('reel').children[li];f.w.forEach((w,x)=>{const c=el.querySelectorAll('.w')[x].classList;if(c.contains('gap'))return;const n=t>=w[1]-.03&&t<w[2]+.04;c.toggle('on',t>=w[1]-.03);c.toggle('now',n)})}
+    if(sombra)SH.tick(t);
+    else if(mode==='listen'&&stopAt>sit.f[li].e+.2){let j=li;while(j<sit.f.length-1&&t>=sit.f[j+1].s-.05)j++;if(j!==li){for(;li<j;li++)feito.add(li);paint()}}
+    if(!sombra&&mode!=='write'){const f=sit.f[li],el=$('reel').children[li];f.w.forEach((w,x)=>{const c=el.querySelectorAll('.w')[x].classList;if(c.contains('gap'))return;const n=t>=w[1]-.03&&t<w[2]+.04;c.toggle('on',t>=w[1]-.03);c.toggle('now',n)})}
     if(stopAt!==null&&(t>=stopAt-.01||au.ended)){au.pause();stopAt=null;const f=onEnd;onEnd=null;document.querySelectorAll('.w.now').forEach(w=>w.classList.remove('now'));f&&f()}}
 }
 au.onended=()=>{if(stopAt!==null){stopAt=null;const f=onEnd;onEnd=null;f&&f()}};
@@ -136,10 +138,11 @@ const suggest=()=>rank({S,P,A,M,here:sit})[0];
 function drawMap(){const bad=new Set(M.filter(isOpen).map(m=>m.go[0])),todas=rank({S,P,A,M,here:sit});
   const pe='<button type="button" class="forma"><i></i></button><button type="button" class="modo"></button></p>',topo=b=>{if(oculto)return '<p class="sum"><span>nothing is saved</span>'+pe;const q=S.filter(s=>s.b===b),full=q.filter(s=>bits(s.id)===4).length,fix=q.filter(s=>bad.has(s.id)).length,o=todas.find(o=>o.s.b===b)||{s:q.find(s=>!P[s.id]&&s!==sit)||q.find(s=>s!==sit),why:'start here',mode:'listen'},{s:n,why,mode:md}=o;
     return '<button class="next" data-go="'+n.id+'" data-mode="'+md+'" style="--k:'+n.h+'"><span><small>'+esc(why)+'</small><b>'+esc(n.t)+'</b><small>English '+n.b+' · Lesson '+n.l+' · '+esc(lesson(n).c)+'</small></span>'+svg('arrow',26)+'</button><p class="sum"><span>'+full+' of '+q.length+' finished'+(fix?' · '+fix+' to fix':'')+'</span>'+pe};
-  $('maps').innerHTML=[1,2].map(b=>'<section id="b'+b+'" aria-label="english '+b+'">'+topo(b)+'<div class="book">'+D.lessons.filter(l=>l.b===b).map(l=>'<div class="les'+(l.b===sit.b&&l.n===sit.l?' cur':'')+'"><b>'+l.n+'</b><div><p>'+esc(l.c)+'</p><div>'+S.filter(s=>s.b===b&&s.l===l.n).map(s=>'<button class="sit'+(s===sit?' here':'')+(bits(s.id)===4?' full':'')+(bad.has(s.id)?' fix':'')+'" data-go="'+s.id+'" style="--k:'+s.h+';--p:'+bits(s.id)+'"><i></i>'+esc(s.t)+'</button>').join('')+'</div></div></div>').join('')+'</div>'+CALL.rodape()+'</section>').join('')+'<section id="b3" aria-label="missions">'+MI.lista()+'</section>';$('mtab').classList.toggle('volta',MI.vencidas()>0);$('mtab').hidden=oculto;CALL.pintaModo();tab(mb)}
+  $('maps').innerHTML=[1,2,3].map(b=>'<section id="b'+ABA(b)+'" aria-label="english '+b+'">'+topo(b)+'<div class="book">'+D.lessons.filter(l=>l.b===b).map(l=>'<div class="les'+(l.b===sit.b&&l.n===sit.l?' cur':'')+'"><b>'+l.n+'</b><div><p>'+esc(l.c)+'</p><div>'+S.filter(s=>s.b===b&&s.l===l.n).map(s=>'<button class="sit'+(s===sit?' here':'')+(bits(s.id)===4?' full':'')+(bad.has(s.id)?' fix':'')+'" data-go="'+s.id+'" style="--k:'+s.h+';--p:'+bits(s.id)+'"><i></i>'+esc(s.t)+'</button>').join('')+'</div></div></div>').join('')+'</div><div class="zera"><button type="button" data-tela="'+(sombra?'caixa':'sombra')+'">'+(sombra?'Write And Ask':'Shadowing')+'</button></div>'+CALL.rodape()+'</section>').join('')+'<section id="b3" aria-label="missions">'+MI.lista()+'</section><section id="b5" aria-label="100 words">'+WO.lista()+'</section>';$('mtab').classList.toggle('volta',MI.vencidas()>0);$('mtab').hidden=oculto;CALL.pintaModo();tab(mb)}
 // um livro por vez: english 1 mostra só as 10 lessons dele
-let mb=1;function tab(b){mb=b;for(const n of [1,2,3])$('b'+n).hidden=n!==b;document.querySelectorAll('.maptop [data-b]').forEach(x=>{x.classList.toggle('on',+x.dataset.b===b);x.setAttribute('aria-pressed',+x.dataset.b===b)});$('maps').scrollTop=0}
-$('where').onclick=()=>{sossega();mb=sit.b;drawMap();$('map').showModal();if(sit.l>3)$('maps').querySelector('.les.cur').scrollIntoView({block:'center'})};
+const ABA=b=>b===3?4:b; // a aba 3 é das missões; o English 3 fica na 4 e as palavras na 5
+let mb=1;function tab(b){mb=b;for(const n of [1,2,3,4,5])$('b'+n).hidden=n!==b;document.querySelectorAll('.maptop [data-b]').forEach(x=>{x.classList.toggle('on',+x.dataset.b===b);x.setAttribute('aria-pressed',+x.dataset.b===b)});$('maps').scrollTop=0}
+$('where').onclick=()=>{sossega();mb=ABA(sit.b);drawMap();$('map').showModal();if(sit.l>3)$('maps').querySelector('.les.cur').scrollIntoView({block:'center'})};
 $('mapx').onclick=()=>$('map').close();
 document.querySelector('.maptop').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b)tab(+b.dataset.b)});
 $('maps').onclick=e=>{const b=e.target.closest('[data-go]');if(b){$('map').close();open(S.findIndex(s=>s.id===b.dataset.go),{play:true,mode:b.dataset.mode})}};
@@ -159,8 +162,8 @@ function escreveu(certa){const h=hoje();h.w++;if(certa)h.w1++;sujo=true}
 function gravaDia(){if(!sujo)return;sujo=false;store.set('ec-days',Y);const h=hoje();save('days/'+h.id,{...h})}
 for(const n of ['pointerdown','keydown','input'])addEventListener(n,()=>{mexeu=performance.now()},true);
 async function syncDias(){const q=await db.collection('days').get(),la={};if(oculto)return;q.docs.forEach(x=>{const v=x.data();if(v?.id)la[v.id]=v});
-  for(const id of new Set([...Object.keys(Y),...Object.keys(la)])){const a=Y[id]||{},o=la[id]||{},v={id};for(const k of ['s','w','w1'])v[k]=Math.max(a[k]||0,o[k]||0);
-    Y[id]=v;if(['s','w','w1'].some(k=>v[k]!==o[k]))save('days/'+id,{...v})}store.set('ec-days',Y)}
+  for(const id of new Set([...Object.keys(Y),...Object.keys(la)])){const a=Y[id]||{},o=la[id]||{},v={id};for(const k of ['s','w','w1','f'])if(k!=='f'||a.f||o.f)v[k]=Math.max(a[k]||0,o[k]||0);
+    Y[id]=v;if(['s','w','w1','f'].some(k=>v[k]!==o[k]))save('days/'+id,{...v})}store.set('ec-days',Y)}
 function keep(m){store.set('ec-mistakes',M);save('mistakes/'+m.id,m)}
 // o mesmo erro outra vez não vira linha nova: volta a contar como recente
 function slip(m){const o=M.find(x=>isOpen(x)&&x.better&&same(x.better,m.better));if(o)Object.assign(o,{t:m.t,why:m.why,last:Date.now(),again:0},m.go.length?{go:m.go,k:m.k||''}:{});else{M.push(m);M=M.slice(-200)}keep(o||m);return o||m}

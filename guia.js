@@ -35,7 +35,7 @@ function rank({S,P,A,M,here,now=Date.now()}){
   for(const s of S){if(s===here)continue;const m=P[s.id]||0,a=A[s.id]||{};
     const bad=M.filter(x=>isOpen(x)&&x.go[0]===s.id&&!(x.again&&days(x.again)===0)&&!(a.at>+x.id&&days(a.at)===0));
     if(bad.length){const t=Math.max(...bad.map(x=>x.last||+x.id)),k=bad.at(-1).k;add(s,'fix',42+30*half(t)+8*bad.length,k?'to fix: '+k:'to fix: your mistake');continue}
-    if(m&&m<15){const left=STEP.filter((_,i)=>!(m&1<<i));add(s,'finish',40+5*(4-left.length)+15*(a.at?half(a.at):0),'finish it: '+left.join(', '),left[0]);continue}
+    if(m&&m<15){const left=STEP.filter((_,i)=>!(m&1<<i));add(s,'finish',40+5*(4-left.length)+15*(a.at?half(a.at):0),typeof sombra!=='undefined'&&sombra?'finish it':'finish it: '+left.join(', '),left[0]);continue}
     if(m===15){if(!a.at){add(s,'review',30,'do it again');continue}
       const d=days(a.at),g=dueIn(a);if(d>=g)add(s,'review',30+25*Math.min(1,(d-g)/g),(d===1?'you did it yesterday':'you did it '+d+' days ago')+'. again?')}}
   const order=S.slice(from+1).concat(S.slice(0,Math.max(0,from))),n=order.find(s=>!P[s.id]&&s!==here&&!out.some(o=>o.s===s));
@@ -70,10 +70,10 @@ let words=null,card=null,fixing=null;
 // "lesson one sit four" vira "lesson 1 sit 4"
 const numera=t=>t.toLowerCase().trim().replace(/\b(lesson|english|book|situation|sit)\s+(\w+)\b/g,(m,a,n)=>n in NUM?a+' '+NUM[n]:m);
 // pediu uma lesson que não existe
-const semLesson=t=>{const m=numera(t).match(/^(?:english\s*(\d+)\W*)?(?:lesson\s*(\d+)\W*)?(?:(?:situation|sit|s)?\s*(\d+))?$/);if(!m||!m[1]&&!m[2]||!(m[1]&&!/^[12]$/.test(m[1]))&&find(t).length)return '';
-  return m[1]&&!/^[12]$/.test(m[1])?'there is english 1 and english 2.':m[2]&&(+m[2]<1||+m[2]>10)?'there is no lesson '+m[2]+'. each book has 10 lessons.':'there is no situation '+m[3]+' in this lesson.'};
+const semLesson=t=>{const m=numera(t).match(/^(?:english\s*(\d+)\W*)?(?:lesson\s*(\d+)\W*)?(?:(?:situation|sit|s)?\s*(\d+))?$/);if(!m||!m[1]&&!m[2]||!(m[1]&&!/^[123]$/.test(m[1]))&&find(t).length)return '';
+  return m[1]&&!/^[123]$/.test(m[1])?'there is english 1, 2 and 3.':m[2]&&(+m[2]<1||+m[2]>10)?'there is no lesson '+m[2]+'. each book has 10 lessons.':'there is no situation '+m[3]+' in this lesson.'};
 function find(q){const s=numera(q);if(!s)return [];
-  let m=s.match(/^(?:(?:english|book|e)\s*([12])\W*)?(?:lesson|l)?\s*(\d{1,2})(?:\W+(?:situation|situ|sit|si|s)?\s*(\d)?)?$/)||s.match(/^(?:english|book|e)\s*([12])()()$/);
+  let m=s.match(/^(?:(?:english|book|e)\s*([123])\W*)?(?:lesson|l)?\s*(\d{1,2})(?:\W+(?:situation|situ|sit|si|s)?\s*(\d)?)?$/)||s.match(/^(?:english|book|e)\s*([123])()()$/);
   if(m){const r=S.filter(x=>(!m[1]||x.b===+m[1])&&(!m[2]||x.l===+m[2])&&(!m[3]||x.n===+m[3]));return m[1]?r:r.sort((a,b)=>(b.b===sit.b)-(a.b===sit.b))}
   words=words||S.map(x=>({t:x.t.toLowerCase(),l:(lesson(x).c+' '+lesson(x).obj+' '+lesson(x).g).toLowerCase(),f:x.f.map(f=>f.w.map(w=>w[0]).join(' ').toLowerCase()).join(' ')}));
   if(s.length<3)return [];const ks=s.split(/\s+/).filter(k=>k.length>2);

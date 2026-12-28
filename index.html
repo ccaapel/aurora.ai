@@ -27,6 +27,7 @@
     <span class="sp"></span>
     <button class="forma" type="button"><i></i></button>
     <button class="vel" type="button"></button>
+    <button class="tog" id="ajuda" type="button" aria-label="how shadowing works" data-i="help" data-s="22"></button>
     <button class="tog" id="eye" aria-label="hide text" aria-pressed="false" data-i="eye" data-s="22"></button>
   </header>
   <main class="stage bp" id="stage" style="--d:.1s">
@@ -40,6 +41,7 @@
       <button class="arr" id="next" aria-label="next situation" data-i="fwd" data-s="24"></button>
     </div>
     <p class="say" id="say" aria-live="polite"></p>
+    <div class="ctl"><button class="vel" type="button"></button><button class="vez" id="vez" type="button" aria-label="how many times"></button></div>
   </div>
   <nav class="steps bp" id="steps" style="--d:.3s"></nav>
   <div class="trilho"><div class="peek" id="peek" hidden></div><nav class="rail" id="rail" aria-label="lessons"></nav></div>
@@ -50,13 +52,20 @@
       <button class="go" aria-label="send" data-i="send" data-s="22"></button></div>
   </form>
 </div>
-<dialog id="map" aria-label="all lessons"><div class="mapbox"><div class="maptop"><button data-b="1">english 1</button><button data-b="2">english 2</button><button data-b="3" id="mtab">missions</button><button class="x" id="mapx" aria-label="close" data-i="close" data-s="22"></button></div><div class="maps" id="maps"></div></div></dialog>
+<dialog id="map" aria-label="all lessons"><div class="mapbox"><div class="maptop"><button data-b="1">english 1</button><button data-b="2">english 2</button><button data-b="4">english 3</button><button class="x" id="mapx" aria-label="close" data-i="close" data-s="22"></button><button data-b="5">100 words</button><button data-b="3" id="mtab">missions</button></div><div class="maps" id="maps"></div></div></dialog>
 <dialog id="mission" aria-label="mission"><div class="glow"></div><div class="mi">
   <div class="mitop"><b id="mi-n"></b><button type="button" class="vel"></button><button type="button" class="x" id="mi-x" aria-label="close" data-i="close" data-s="22"></button></div>
   <nav class="path" id="mi-path" aria-label="situations in this mission"></nav>
   <main class="mist" id="mi-stage"></main>
   <div class="mico"><button type="button" class="miring" id="mi-ring" aria-label="start"><canvas id="mi-cv" width="400" height="400"></canvas><svg viewBox="0 0 24 24" id="mi-ico" aria-hidden="true"></svg></button><p id="mi-say" aria-live="polite"></p></div>
   <div class="mift" id="mi-foot"></div></div></dialog>
+<dialog id="como" aria-label="how shadowing works"><div class="folha"><div class="ftopo"><h2>Shadowing</h2><button type="button" class="x" aria-label="close" data-i="close" data-s="22"></button></div>
+  <p class="fg">Speak on top of the voice, like its shadow. Do not wait for the end.</p>
+  <ol><li><i data-i="listen" data-s="22"></i><p><b>Find the word</b>Listen first. Tap what is missing.</p></li>
+  <li><i data-i="repeat" data-s="22"></i><p><b>Say it together</b>Read and speak at the same time as them. Copy the music, not only the words.</p></li>
+  <li><i data-i="talk" data-s="22"></i><p><b>Keep going</b>The voice disappears. Do not stop. When it comes back, are you still together?</p></li>
+  <li><i data-i="mic" data-s="22"></i><p><b>Alone</b>Say it. Then hear them and hear you.</p></li></ol>
+  <p class="fg">Use earphones and speak at full volume.</p></div></dialog>
 <audio id="au" preload="auto"></audio>
 <script src="porta.js"></script>
 <script src="base.js"></script>
@@ -66,6 +75,8 @@
 <script src="voz.js"></script>
 <script src="guia.js"></script>
 <script src="trilho.js"></script>
+<script src="sombra.js"></script>
+<script src="palavras.js"></script>
 <script src="app.js"></script>
 <script src="missao.js"></script>
 <script src="inicio.js"></script>

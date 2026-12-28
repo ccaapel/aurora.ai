@@ -5,7 +5,7 @@ const CALL=(()=>{
 let C=store.get('ec-call',{last:[],u:{}}); // last: últimas situations que ligaram; u: {situation: quantas palavras dela já saíram}
 let o=null,fase='',errou=0,escondido=0,vocab=null;
 const h=document.createElement('dialog');h.id='home';h.setAttribute('aria-label','home');
-h.innerHTML='<div class="halo"></div><div class="htop"><button type="button" class="modo"></button><button type="button" class="hl">Lessons</button></div><div class="hc"><button type="button" class="hb" aria-label="hear it again"></button><h2></h2><p aria-live="polite"></p></div><div class="hf"></div>';
+h.innerHTML='<div class="halo"></div><div class="htop"><button type="button" class="modo"></button><button type="button" class="hw"></button><button type="button" class="hl">Lessons</button></div><div class="hc"><button type="button" class="hb" aria-label="hear it again"></button><h2></h2><p aria-live="polite"></p></div><div class="hf"></div>';
 body.append(h);const q=x=>h.querySelector(x);
 
 /* ---------- as palavras ---------- */
@@ -32,7 +32,7 @@ const gente=n=>/^[A-Z]/.test(n)?n:n.length<2?'Someone':'The '+n;
 function toca(){halt();const c=quemLiga(),s=c.s,l=senhas(s),n=C.u[s.id]||0,[j,k,w,a,z]=l[n%l.length];
   C.u[s.id]=n+1;C.last=[...C.last,s.id].slice(-10);store.set('ec-call',C);
   o={s,mode:c.mode||'listen',j,k,w,a,z,f:s.f[j],nome:oculto?'Unknown':gente(s.c[s.f[j].q]||s.f[j].q)};fase='toca';errou=0;tons(h,s.h);load(s).catch(()=>{});
-  h.dataset.f=fase;q('h2').textContent=o.nome;q('p').textContent=oculto?'is calling':'is calling · '+s.t;
+  h.dataset.f=fase;q('h2').textContent=o.nome;q('p').textContent=oculto?'is calling':'is calling · '+s.t;q('.hw').innerHTML=WO.botao();
   q('.hf').innerHTML='<button type="button" class="nao">Not Now</button><button type="button" class="sim">Answer</button>';pintaModo()}
 function atende(){fase='fala';h.dataset.f=fase;const {f,k,w,a,z}=o,cap=k===0,m=t=>cap?t[0].toUpperCase()+t.slice(1):t;
   open(S.indexOf(o.s),{mode:o.mode});
@@ -49,7 +49,7 @@ function entra(x,y){if(!h.open||fase!=='certo')return;const a=anima(h,[{clipPath
 h.onclick=e=>{const b=e.target.closest('button');if(!b||b.matches('.modo'))return;
   if(b.matches('.sim'))atende();else if(b.matches('.nao')){toca();anima(q('.hc'),[{opacity:0,translate:'0 30px'},{opacity:1,translate:'0'}],{duration:360})}
   else if(b.matches('.hb')){if(fase==='toca')atende();else repete()}
-  else if(b.matches('.hl')){halt();fase='';h.close();$('where').click()}else if(b.dataset.w)escolhe(b)};
+  else if(b.matches('.hw')){halt();fase='';h.close();WO.comeca()}else if(b.matches('.hl')){halt();fase='';h.close();$('where').click()}else if(b.dataset.w)escolhe(b)};
 h.addEventListener('cancel',()=>{halt();fase=''}); // Esc: sai da ligação e para a fala na hora
 /* ---------- o telefone vivo ----------
    o disco é um olho que segue o dedo; tocando, o fone pula; na fala, ele sobe e o fio treme com a força da voz;
@@ -59,7 +59,7 @@ const FONE=(()=>{const b=q('.hb');b.innerHTML='<svg viewBox="0 0 240 210" aria-h
   let y=0,r=0,vy=0,vr=0,giraD=0,px=0,py=0,mx=.5,my=.5,mexe=0,abreO=1,v=0,certo=0,ant=0,pula=0,pico=0;
   h.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;mexe=performance.now()});h.addEventListener('pointerdown',e=>{mx=e.clientX;my=e.clientY;mexe=performance.now()});
   function quadro(t){requestAnimationFrame(quadro);if(!h.open){ant=t;return}const dt=Math.min(40,t-ant)/16.7;ant=t;
-    const som=!au.paused;v+=((som?lvl:0)-v)*.35;pico=fase==='toca'?0:Math.max(pico,v);if(fase==='certo'){if(!certo)certo=t}else certo=0;
+    const som=!au.paused;v+=((som?lvl:0)-v)*(1-.65**dt);pico=fase==='toca'?0:Math.max(pico,v);if(fase==='certo'){if(!certo)certo=t}else certo=0;
     // toque: duas rajadas e um silêncio, como telefone de verdade
     const p=t%2100,toc=fase==='toca'&&!still&&(p<620||p>820&&p<1440);
     let ay=0,ar=0;if(toc){ay=-10-9*Math.abs(Math.sin(t/38));ar=7*Math.sin(t/24)}else if(fase==='fala'){ay=-24+(errou?9:0)-v*10;ar=-9+(som?Math.sin(t/90)*v*9:0)}else if(certo){ay=-30;ar=-360}
@@ -82,11 +82,11 @@ function pintaModo(){body.classList.toggle('oculto',oculto);for(const b of docum
   if(!b.firstChild)b.innerHTML='<i>'+svg('game',22)+'</i><i>'+svg('ghost',22)+'</i><b></b>';b.lastChild.textContent=oculto?'Ghost':'Game'}}
 function troca(){sossega();halt();gravaDia();oculto=!oculto;store.set('ec-modo',oculto?'ghost':'game');sujo=false;resto=0;le();
   if(!oculto&&window.claude?.use)sync().catch(()=>{});
-  pintaModo();setMode('listen');if(h.open)toca();if($('map').open){if(mb===3)mb=sit.b;drawMap()}}
-function le(){P=oculto?{}:store.get('ec-progress',{});M=oculto?[]:store.get('ec-mistakes',[]);A=oculto?{}:store.get('ec-at',{});Y=oculto?{}:store.get('ec-days',{});MI.poe(oculto?{}:store.get('ec-missions',{}))}
+  pintaModo();setMode('listen');if(h.open)toca();if($('map').open){if(mb===3)mb=ABA(sit.b);drawMap()}}
+function le(){SH.rele();WO.rele();P=oculto?{}:store.get('ec-progress',{});M=oculto?[]:store.get('ec-mistakes',[]);A=oculto?{}:store.get('ec-at',{});Y=oculto?{}:store.get('ec-days',{});MI.poe(oculto?{}:store.get('ec-missions',{}))}
 
 /* ---------- recomeçar: apaga o progresso, com volta ---------- */
-const CH=['ec-progress','ec-at','ec-mistakes','ec-days','ec-missions'],vazio=()=>!Object.keys(P).length&&!M.length;
+const CH=['ec-sh','ec-w','ec-progress','ec-at','ec-mistakes','ec-days','ec-missions'],vazio=()=>!Object.keys(P).length&&!M.length;
 const rodape=()=>oculto?'':'<div class="zera">'+(vazio()?store.get('ec-backup',null)?'<button type="button" data-z="volta">Undo Start Over</button>':'':'<button type="button" data-z="pede">Start Over</button>')+'</div>';
 function zera(){gravaDia();store.set('ec-backup',Object.fromEntries(CH.map(k=>[k,store.get(k,null)])));const velho={P,M,Y,N:MI.tudo()},at=Date.now();
   for(const k of CH)localStorage.removeItem(k);store.set('ec-reset',at);le();sujo=false;resto=0;
