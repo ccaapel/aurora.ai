@@ -1,5 +1,5 @@
 const MODES=['listen','repeat','write','talk'];
-let D,S,cur=0,sit,mode='listen',li=0,st='idle',role='b',run=0,stopAt=null,onEnd=null,timer=null,turn=null,hue=88,missed={},using=false,own='',sample=null,db=null,busy=null;
+let D,S,cur=0,sit,mode='listen',li=0,st='idle',role='b',run=0,stopAt=null,onEnd=null,timer=null,turn=null,missed={},using=false,own='',sample=null,db=null,busy=null;
 let P=oculto?{}:store.get('ec-progress',{}),M=oculto?[]:store.get('ec-mistakes',[]),A=oculto?{}:store.get('ec-at',{}),Y=oculto?{}:store.get('ec-days',{}); // Y: treino por dia. A: A: {id:{at: último treino, r: revisões feitas}}
 const blobs={};
 
@@ -123,12 +123,12 @@ $('mic').onclick=()=>{if(dictating()){if(st==='play'){halt();st='write';icon('re
 /* ---------- relógio: palavras no tempo do áudio, fim de cada trecho ---------- */
 let last=0;
 function frame(now){requestAnimationFrame(frame);if(!sit)return;conta(now-last);const dt=Math.min(50,now-last);last=now;
-  const t=au.currentTime,on=!au.paused;drawRing(now,dt,t,on);falaForma(on);
+  const c=au.currentTime,t=c+desl,on=!au.paused;drawRing(now,dt,t,on);
   if(on){
     if(sombra)SH.tick(t);
     else if(mode==='listen'&&stopAt>sit.f[li].e+.2){let j=li;while(j<sit.f.length-1&&t>=sit.f[j+1].s-.05)j++;if(j!==li){for(;li<j;li++)feito.add(li);paint()}}
     if(!sombra&&mode!=='write'){const f=sit.f[li],el=$('reel').children[li];f.w.forEach((w,x)=>{const c=el.querySelectorAll('.w')[x].classList;if(c.contains('gap'))return;const n=t>=w[1]-.03&&t<w[2]+.04;c.toggle('on',t>=w[1]-.03);c.toggle('now',n)})}
-    if(stopAt!==null&&(t>=stopAt-.01||au.ended)){au.pause();stopAt=null;const f=onEnd;onEnd=null;document.querySelectorAll('.w.now').forEach(w=>w.classList.remove('now'));f&&f()}}
+    if(stopAt!==null&&(c>=stopAt-.01||au.ended)){au.pause();stopAt=null;const f=onEnd;onEnd=null;document.querySelectorAll('.w.now').forEach(w=>w.classList.remove('now'));f&&f()}}
 }
 au.onended=()=>{if(stopAt!==null){stopAt=null;const f=onEnd;onEnd=null;f&&f()}};
 requestAnimationFrame(frame);
@@ -136,7 +136,7 @@ requestAnimationFrame(frame);
 /* ---------- mapa: tudo a 2 toques ---------- */
 const suggest=()=>rank({S,P,A,M,here:sit})[0];
 function drawMap(){const bad=new Set(M.filter(isOpen).map(m=>m.go[0])),todas=rank({S,P,A,M,here:sit});
-  const pe='<button type="button" class="forma"><i></i></button><button type="button" class="modo"></button></p>',topo=b=>{if(oculto)return '<p class="sum"><span>nothing is saved</span>'+pe;const q=S.filter(s=>s.b===b),full=q.filter(s=>bits(s.id)===4).length,fix=q.filter(s=>bad.has(s.id)).length,o=todas.find(o=>o.s.b===b)||{s:q.find(s=>!P[s.id]&&s!==sit)||q.find(s=>s!==sit),why:'start here',mode:'listen'},{s:n,why,mode:md}=o;
+  const pe='<button type="button" class="modo"></button></p>',topo=b=>{if(oculto)return '<p class="sum"><span>nothing is saved</span>'+pe;const q=S.filter(s=>s.b===b),full=q.filter(s=>bits(s.id)===4).length,fix=q.filter(s=>bad.has(s.id)).length,o=todas.find(o=>o.s.b===b)||{s:q.find(s=>!P[s.id]&&s!==sit)||q.find(s=>s!==sit),why:'start here',mode:'listen'},{s:n,why,mode:md}=o;
     return '<button class="next" data-go="'+n.id+'" data-mode="'+md+'" style="--k:'+n.h+'"><span><small>'+esc(why)+'</small><b>'+esc(n.t)+'</b><small>English '+n.b+' · Lesson '+n.l+' · '+esc(lesson(n).c)+'</small></span>'+svg('arrow',26)+'</button><p class="sum"><span>'+full+' of '+q.length+' finished'+(fix?' · '+fix+' to fix':'')+'</span>'+pe};
   $('maps').innerHTML=[1,2,3].map(b=>'<section id="b'+ABA(b)+'" aria-label="english '+b+'">'+topo(b)+'<div class="book">'+D.lessons.filter(l=>l.b===b).map(l=>'<div class="les'+(l.b===sit.b&&l.n===sit.l?' cur':'')+'"><b>'+l.n+'</b><div><p>'+esc(l.c)+'</p><div>'+S.filter(s=>s.b===b&&s.l===l.n).map(s=>'<button class="sit'+(s===sit?' here':'')+(bits(s.id)===4?' full':'')+(bad.has(s.id)?' fix':'')+'" data-go="'+s.id+'" style="--k:'+s.h+';--p:'+bits(s.id)+'"><i></i>'+esc(s.t)+'</button>').join('')+'</div></div></div>').join('')+'</div><div class="zera"><button type="button" data-tela="'+(sombra?'caixa':'sombra')+'">'+(sombra?'Write And Ask':'Shadowing')+'</button></div>'+CALL.rodape()+'</section>').join('')+'<section id="b3" aria-label="missions">'+MI.lista()+'</section><section id="b5" aria-label="100 words">'+WO.lista()+'</section>';$('mtab').classList.toggle('volta',MI.vencidas()>0);$('mtab').hidden=oculto;CALL.pintaModo();tab(mb)}
 // um livro por vez: english 1 mostra só as 10 lessons dele
@@ -179,7 +179,7 @@ document.querySelectorAll('[data-i]').forEach(b=>{b.innerHTML=svg(b.dataset.i,+b
 
 /* ---------- começo ---------- */
 let inicio=-1,abriu;const pronto1=new Promise(r=>abriu=r); // enquanto run não muda, ele ainda não tocou em nada
-fetch('dados.json').then(r=>r.json()).then(d=>{D=d;S=d.sits;const id=/^#(e\d[\d-]+)/.exec(location.hash)?.[1]||store.get('ec-last','e1-1-1');let i=S.findIndex(s=>s.id===id);if(i<0)i=0;hue=S[i].h;open(i,{mode:falta(S[i].id)});inicio=run;abriu();body.classList.replace('wait','boot');setTimeout(()=>body.classList.remove('boot'),1900);
+fetch('dados.json').then(r=>r.json()).then(d=>{D=d;S=d.sits;const id=/^#(e\d[\d-]+)/.exec(location.hash)?.[1]||store.get('ec-last','e1-1-1');let i=S.findIndex(s=>s.id===id);if(i<0)i=0;open(i,{mode:falta(S[i].id)});inicio=run;abriu();body.classList.replace('wait','boot');setTimeout(()=>body.classList.remove('boot'),1900);
   document.fonts?.ready.then(()=>{fit();paint()});
   if(window.claude?.use){sync().catch(()=>{});claude.use('sample').then(s=>sample=s).catch(()=>{});
     claude.use('dictation').then(x=>{if(x)MIC.claude(x)}).catch(()=>{})}

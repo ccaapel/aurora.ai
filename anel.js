@@ -1,34 +1,25 @@
 /* ---------- desenho do anel, luz e palavras ---------- */
-// só vermelho, laranja, amarelo e verde: nada entre 185 e 360, onde moram o azul e o violeta
-const par2=h=>h<120?h+60:h-60,par3=h=>h<75?Math.min(175,h+115):h<120?h-58:h-112;
-function tons(el,h){h=+h;el.style.setProperty('--h',h);el.style.setProperty('--h2',par2(h).toFixed(1));el.style.setProperty('--h3',par3(h).toFixed(1))}
-// família de formas: 96 pontos em todas, então uma vira a outra. O CSS usa como --f-cheia, --f-oval...
-const FORMA={cheia:t=>1/Math.pow(Math.abs(Math.cos(t))**4+Math.abs(Math.sin(t))**4,.25)*.94,oval:t=>.86+.14*Math.cos(2*t+1.57),losango:t=>.81+.19*Math.cos(4*t),trevo:t=>.88+.3*Math.cos(4*t+Math.PI),sol:t=>.94+.06*Math.cos(12*t)};
-for(const n in FORMA)root.style.setProperty('--f-'+n,'polygon('+Array.from({length:96},(_,i)=>{const t=i/48*Math.PI,m=50*FORMA[n](t);return (50+m*Math.cos(t)).toFixed(1)+'% '+(50+m*Math.sin(t)).toFixed(1)+'%'})+')');
-const volta3=h=>{const b=par2(h),m=(h+b)/2;return [[0,h],[.25,m],[.5,b],[.75,m],[1,h]]};
 const cv=$('cv'),g=cv.getContext('2d');let lvl=0,ph=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const brilho=document.querySelector('.glow');let corAtual='',luz=0,luzAlvo=0,giro=0,falha=0,falhaAte=0,falhas=[],arco=0;
+const brilho=document.querySelector('.glow');let luz=0,luzAlvo=0,giro=0,falha=0,falhaAte=0,falhas=[],arco=0;
 function drawRing(now,dt,t,on){
   let target=on?(+sit.env[Math.floor(t/.06)]||0)/9:turn?.28+.14*Math.sin(now/160):busy?.4:.06+.04*Math.sin(now/900);
-  lvl+=(target-lvl)*Math.min(1,dt/70);let dh=((sit.h-hue+540)%360)-180;if(Math.abs(dh)>.3)hue=(hue+dh*Math.min(1,dt/380)+360)%360;
-  const h=hue.toFixed(1);if(h!==corAtual)tons(root,corAtual=h);
+  lvl+=(target-lvl)*Math.min(1,dt/70);
   // a luz de baixo só muda transform e opacity: é o que o iPhone anima sem repintar a tela
   luz+=((luzAlvo-luz)*Math.min(1,dt/90));luzAlvo*=Math.exp(-dt/420);falha+=((now<falhaAte?1:0)-falha)*Math.min(1,dt/110);giro*=Math.exp(-dt/260);
   brilho.style.opacity=Math.max(.16,Math.min(1,.6+lvl*.4+luz*.4)).toFixed(3);brilho.style.transform='scaleY('+Math.max(.7,1+lvl*.22+luz*.45).toFixed(3)+')';
   if(!still)ph+=dt*(.0006+lvl*.0035+(busy?.004:0)+giro);
-  g.clearRect(0,0,400,400);const R=112+luz*11,cg=g.createConicGradient?g.createConicGradient(ph*1.4,200,200):null;
-  const col=(d,l=.76,c=.17)=>'oklch('+Math.min(l,.63+.0024*(hue+d))+' '+Math.max(c,.24-.0016*(hue+d))+' '+((hue+d+360)%360).toFixed(1)+')';
-  if(cg){volta3(hue).forEach(([p,h])=>cg.addColorStop(p,col(h-hue)))}
+  g.clearRect(0,0,400,400);const R=112+luz*11,cor=g.createConicGradient?g.createConicGradient(ph*1.4,200,200):null,forte=turn?.35:1;
+  if(cor){for(const [p,c] of [[0,'#FFF'],[.35,'#8A9097'],[.6,'#E7E9EA'],[.85,'#5B6167'],[1,'#FFF']])cor.addColorStop(p,c)}
   g.lineJoin='round';
   for(let k=0;k<3;k++){g.beginPath();for(let a=0;a<=96;a++){const th=a/96*6.2832,w=Math.sin(th*3+ph*5+k*2)*.5+Math.sin(th*5-ph*7+k)*.32+Math.sin(th*2+ph*3)*.3,r=R+w*(3+lvl*21)*(1-k*.22)+lvl*9-k*2;
-      g.lineTo(200+Math.cos(th)*r,200+Math.sin(th)*r)}g.closePath();g.strokeStyle=cg||col(0);
-    if(!k){g.globalAlpha=.07+lvl*.07;for(const w of [64,44,28]){g.lineWidth=w;g.stroke()}}
-    g.globalAlpha=[1,.5,.3][k];g.lineWidth=[13,5,3][k];g.stroke()}
+      g.lineTo(200+Math.cos(th)*r,200+Math.sin(th)*r)}g.closePath();g.strokeStyle=cor||'#E7E9EA';
+    if(!k){g.globalAlpha=.02+lvl*.05;for(const w of [44,26]){g.lineWidth=w;g.stroke()}}
+    g.globalAlpha=[1,.35,.18][k]*forte;g.lineWidth=[6,3,2][k];g.stroke()}
   g.globalAlpha=1;
   // palavra que faltou: o anel abre no lugar dela (a frase dá a volta no anel, começando no alto) e fecha de novo
   if(falha>.02){g.globalCompositeOperation='destination-out';g.lineCap='round';g.strokeStyle='#000';for(const a of falhas){g.lineWidth=30*falha;g.beginPath();g.moveTo(200+Math.cos(a)*78,200+Math.sin(a)*78);g.lineTo(200+Math.cos(a)*150,200+Math.sin(a)*150);g.stroke()}g.globalCompositeOperation='source-over'}
   arco+=((turn?1:0)-arco)*Math.min(1,dt/120);
-  if(turn){g.globalAlpha=arco;const p=1-Math.min(1,(now-turn.t0)/turn.d);g.beginPath();g.arc(200,200,152,-1.5708,-1.5708+6.2832*p);g.strokeStyle='#F1F2F6';g.lineWidth=5;g.lineCap='round';g.stroke();g.globalAlpha=1}
+  if(turn){g.globalAlpha=arco;const p=1-Math.min(1,(now-turn.t0)/turn.d);g.beginPath();g.arc(200,200,152,-1.5708,-1.5708+6.2832*p);g.strokeStyle='#FFF';g.lineWidth=5;g.lineCap='round';g.stroke();g.globalAlpha=1}
 }
 addEventListener('pointerdown',e=>{const r=document.createElement('span');r.className='tap';r.style.left=e.clientX+'px';r.style.top=e.clientY+'px';(document.querySelector('dialog[open]')||body).append(r);setTimeout(()=>r.remove(),600)});
 

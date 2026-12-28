@@ -3,7 +3,7 @@
    2) com todas as falas ganhas, faz a história inteira falando. fala difícil volta no dia seguinte */
 const MI=(()=>{
 let N=oculto?{}:store.get('ec-missions',{}); // {id: {id, got: [situations ganhas], n: vezes completa, at, r: revisões, hard: {situation: quando}}}
-let m=null,ri=0,k=0,st='idle',vez=null,seg=null,parado=false,run=0,fila=[],dica=false,erros=0,mh=0,antes=0,lvl=0,ph=0,laco=0;
+let m=null,ri=0,k=0,st='idle',vez=null,seg=null,parado=false,run=0,fila=[],dica=false,erros=0,antes=0,lvl=0,ph=0,laco=0;
 const a=window.mau=new Audio(),box=$('mission'),E=i=>$('mi-'+i),espera=ms=>new Promise(r=>setTimeout(r,ms)),SOLTAS=new Set(['well','oh','yeah','yep','hmm','hey','so','say','look','ok']);
 const slug=x=>x.t.replace(/\*/g,'').toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,''),cor=t=>esc(t).replace(/\*(.+?)\*/g,'<em>$1</em>'),liso=t=>esc(t.replace(/\*/g,''));
 const reg=x=>{const id=slug(x),r=N[id]||{};return {id,got:(r.got||[]).filter(i=>x.s.some(s=>s.id===i)),n:r.n||0,at:r.at||0,r:r.r||0,hard:{...r.hard}}};
@@ -35,7 +35,7 @@ function faltam(want,t){let g=' '+clean(t).replace(/(\d)\s*([ap])\.?m\b\.?/g,'$1
 /* ---------- tela ---------- */
 const diz=t=>E('say').textContent=t,icone=n=>{E('ico').innerHTML=ICO[n];E('ring').setAttribute('aria-label',{play:'go on',pause:'pause',repeat:'hear it again',next:'finish'}[n])};
 const s=()=>m.s[k],sd=()=>byId(s().id);
-function luz(h){tons(box,h);mh=h}
+
 function caminho(){const r=reg(m),cena=st==='cena';E('path').style.gridTemplateColumns='repeat('+m.s.length+',1fr)';
   E('path').innerHTML=m.s.map((x,i)=>'<button type="button" data-p="'+i+'" style="--k:'+byId(x.id).h+'" class="'+(i===k&&!/idle|pronto|fim/.test(st)?'now':'')+((cena?i<k:r.got.includes(x.id)||st==='fim')?' ok':'')+'">'+esc(x.n)+'</button>').join('')}
 const fala=(f,c='')=>{const x=sd(),q=x.f[f[0]].q,eu=q===s().me;return '<div class="ln '+(eu?'me ':'')+c+'"><small>'+(eu?'you':esc(x.c[q]||q))+'</small><p>'+f.flatMap(i=>x.f[i].w).map(w=>'<span>'+esc(w[0])+'</span>').join(' ')+'</p></div>'};
@@ -60,7 +60,7 @@ const roda=f=>{const id=cala();return f(id).catch(e=>{if(id===run)caiu(e)})};
 
 /* ---------- 1: ganhar a fala ---------- */
 async function pega(id){const x=s(),antesDela=x.d.filter(i=>i<x.k[0]&&sd().f[i].q!==x.me),ouve=antesDela.length?trechos(antesDela).at(-1):null;
-  st='ouve';dica=false;erros=0;luz(sd().h);caminho();E('foot').innerHTML='';icone('pause');palco(cue()+(ouve?fala(ouve):''));
+  st='ouve';dica=false;erros=0;caminho();E('foot').innerHTML='';icone('pause');palco(cue()+(ouve?fala(ouve):''));
   if(ouve){diz('listen');await tempo(.9,id);await toca(ouve,E('stage').lastElementChild,id)}
   st='write';icone('repeat');diz('what do you say?');
   E('foot').innerHTML='<form class="askin" autocomplete="off"><input id="mi-q" aria-label="write what you say" placeholder="write what you say" enterkeyhint="send" autocapitalize="sentences" autocorrect="off" spellcheck="false"><button type="button" class="mic" aria-label="speak">'+svg('mic',22)+'</button><button class="go" aria-label="send">'+svg('send',22)+'</button></form>'}
@@ -72,11 +72,11 @@ function manda(t){const x=s(),want=x.k.flatMap(i=>sd().f[i].w.map(w=>w[0])),g=fa
   const r=reg(m);if(!r.got.includes(x.id))r.got.push(x.id);if(limpa)delete r.hard[x.id];else r.hard[x.id]=Date.now();grava(r);st='fala';caminho();
   roda(async id=>{icone('pause');diz(g.length?'look at the line':limpa?'perfect':'yes');await tempo(g.length?2:.9,id);diz('now say it');await tempo(dura(x.k),id,true);diz('like this');await toca(x.k,el,id);await tempo(.8,id);await segue(id)})}
 async function segue(id){const prox=fila.shift();if(prox!==undefined){k=prox;return pega(id)}pronto()}
-function pronto(){cala();st='pronto';k=0;luz(byId(m.s[0].id).h);caminho();E('foot').innerHTML='';palco('<h1>now <em>live</em> it</h1><p class="sub">You have all the lines. Say your part aloud, from start to end.</p>');icone('play');diz('start')}
+function pronto(){cala();st='pronto';k=0;caminho();E('foot').innerHTML='';palco('<h1>now <em>live</em> it</h1><p class="sub">You have all the lines. Say your part aloud, from start to end.</p>');icone('play');diz('start')}
 
 /* ---------- 2: viver a cena ---------- */
 async function cena(id){const tudo=reg(m).n>0;st='cena';E('foot').innerHTML='';icone('pause');
-  for(;k<m.s.length;k++){const x=s();luz(sd().h);caminho();palco(cue());diz('');if(m.s[k+1])load(byId(m.s[k+1].id)).catch(()=>{});await tempo(Math.max(2.2,x.c.split(' ').length*.2),id);let ult='';
+  for(;k<m.s.length;k++){const x=s();caminho();palco(cue());diz('');if(m.s[k+1])load(byId(m.s[k+1].id)).catch(()=>{});await tempo(Math.max(2.2,x.c.split(' ').length*.2),id);let ult='';
     for(const f of trechos(x.d)){const eu=sd().f[f[0]].q===x.me;
       if(!eu){const el=palco(cue()+fala(f,'hide'));diz('listen');await toca(f,null,id);ult=fala(f,'old');continue}
       // a fala que ele ganhou fica escondida. as outras ele lê na primeira vez
@@ -88,7 +88,7 @@ function listaFim(){const r=reg(m);palco('<h1>'+cor(m.e)+'</h1><p class="sub">Ta
 /* ---------- abrir, fechar, tocar ---------- */
 function abre(i){sossega();closeGuide();$('map').close();cala();ri=i;m=D.missions[i];k=0;st='idle';const r=reg(m),q=antigas(r);
   fila=r.n?m.s.flatMap((x,j)=>q.includes(x.id)?[j]:[]):m.s.flatMap((x,j)=>r.got.includes(x.id)?[]:[j]);
-  luz(byId(m.s[0].id).h);E('n').textContent='mission '+(i+1)+' of '+D.missions.length;caminho();E('foot').innerHTML='';
+  E('n').textContent='mission '+(i+1)+' of '+D.missions.length;caminho();E('foot').innerHTML='';
   palco('<h1>'+cor(m.t)+'</h1><p class="sub">'+esc(m.g)+'</p><p class="cue">'+(r.n?fila.length?fila.length+(fila.length>1?' lines':' line')+' to fix. Then live it again.':'You have the lines. Live it again, with no text.':'Win '+m.s.length+' lines, one in each place. Then live it, aloud.')+'</p>');
   icone('play');diz(!r.n&&r.got.length?'go on':'start');load(byId(m.s[fila[0]??0].id)).catch(()=>{});
   if(!box.open)box.showModal();cancelAnimationFrame(laco);laco=requestAnimationFrame(quadro)}
@@ -117,14 +117,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&box.open)p
 const vv=window.visualViewport;vv?.addEventListener('resize',()=>{const kb=vv.height<innerHeight-80;box.classList.toggle('mkb',kb);box.firstElementChild.nextElementSibling.style.height=kb?vv.height+'px':'';if(kb&&box.open){scrollTo(0,0);E('stage').scrollTop=1e5}});
 
 /* ---------- anel em partes: uma por fala ganha ---------- */
-const g=E('cv').getContext('2d');let hh=88;
+const g=E('cv').getContext('2d');
 function quadro(now){laco=requestAnimationFrame(quadro);const dt=Math.min(60,now-antes);antes=now;if(!parado)conta(dt,st);
-  const on=seg&&!a.paused;lvl+=((on?(+seg.env[Math.floor(a.currentTime/.06)]||0)/9:vez?.minha&&!parado?.3:.06)-lvl)*Math.min(1,dt/70);hh+=(((mh-hh+540)%360+360)%360-180)*Math.min(1,dt/380);if(!still)ph+=dt*(.0006+lvl*.0035);
-  g.clearRect(0,0,400,400);g.lineJoin=g.lineCap='round';const cg=g.createConicGradient(ph*1.4,200,200);volta3(hh).forEach(([p,h])=>cg.addColorStop(p,'oklch('+Math.min(.78,.63+.0024*h)+' '+Math.max(.17,.24-.0016*h)+' '+h.toFixed(1)+')'));
+  const on=seg&&!a.paused;lvl+=((on?(+seg.env[Math.floor(a.currentTime/.06)]||0)/9:vez?.minha&&!parado?.3:.06)-lvl)*Math.min(1,dt/70);if(!still)ph+=dt*(.0006+lvl*.0035);
+  g.clearRect(0,0,400,400);g.lineJoin=g.lineCap='round';const cg=g.createConicGradient(ph*1.4,200,200);for(const [p,c] of [[0,'#FFF'],[.35,'#8A9097'],[.6,'#E7E9EA'],[.85,'#5B6167'],[1,'#FFF']])cg.addColorStop(p,c);
   const R=t=>118+(Math.sin(t*3+ph*5)*.5+Math.sin(t*5-ph*7)*.32)*(3+lvl*21)+lvl*9,risco=(de,ate,cor,w,o)=>{g.globalAlpha=o;g.strokeStyle=cor;g.lineWidth=w;g.beginPath();for(let i=0;i<=96;i++){const t=de+(ate-de)*i/96;g.lineTo(200+Math.cos(t)*R(t),200+Math.sin(t)*R(t))}g.stroke()};
-  if(/idle|ouve|write|fala|caiu/.test(st)&&!reg(m).n){const r=reg(m),n=m.s.length,p=6.2832/n;m.s.forEach((x,i)=>{const de=-1.5708+i*p+.13,ate=de+p-.26,tem=r.got.includes(x.id),aqui=i===k&&st!=='idle';risco(de,ate,tem?'oklch(.78 .17 '+byId(x.id).h+')':aqui?'#F1F2F6':'#4B4B4A',tem?15:aqui?7:5,1)})}
-  else{for(const w of [60,40,26])risco(0,6.2832,cg,w,.07+lvl*.07);risco(0,6.2832,cg,14,1)}
-  if(vez?.minha){g.globalAlpha=1;g.strokeStyle='#F1F2F6';g.lineWidth=6;g.beginPath();g.arc(200,200,160,-1.5708,-1.5708+6.2832*Math.max(.001,1-(performance.now()-vez.t)/vez.d));if(!parado)g.stroke()}g.globalAlpha=1}
+  if(/idle|ouve|write|fala|caiu/.test(st)&&!reg(m).n){const r=reg(m),n=m.s.length,p=6.2832/n;m.s.forEach((x,i)=>{const de=-1.5708+i*p+.13,ate=de+p-.26,tem=r.got.includes(x.id),aqui=i===k&&st!=='idle';risco(de,ate,tem?'#E7E9EA':aqui?'#8A9097':'#2F3336',tem?8:aqui?6:4,1)})}
+  else{for(const w of [44,26])risco(0,6.2832,cg,w,.02+lvl*.05);risco(0,6.2832,cg,6,1)}
+  if(vez?.minha){g.globalAlpha=1;g.strokeStyle='#FFF';g.lineWidth=6;g.beginPath();g.arc(200,200,160,-1.5708,-1.5708+6.2832*Math.max(.001,1-(performance.now()-vez.t)/vez.d));if(!parado)g.stroke()}g.globalAlpha=1}
 
 /* ---------- banco: junta o que ele fez em outro aparelho ---------- */
 async function junta(){const q=await db.collection('missions').get();if(oculto)return;q.docs.forEach(d=>{const o=d.data();if(!o?.id)return;const l=N[o.id];

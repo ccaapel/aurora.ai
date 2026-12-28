@@ -31,7 +31,7 @@ function quemLiga(){if(oculto){const l=S.filter(s=>!C.last.includes(s.id)&&novas
 const gente=n=>/^[A-Z]/.test(n)?n:n.length<2?'Someone':'The '+n;
 function toca(){halt();const c=quemLiga(),s=c.s,l=senhas(s),n=C.u[s.id]||0,[j,k,w,a,z]=l[n%l.length];
   C.u[s.id]=n+1;C.last=[...C.last,s.id].slice(-10);store.set('ec-call',C);
-  o={s,mode:c.mode||'listen',j,k,w,a,z,f:s.f[j],nome:oculto?'Unknown':gente(s.c[s.f[j].q]||s.f[j].q)};fase='toca';errou=0;tons(h,s.h);load(s).catch(()=>{});
+  o={s,mode:c.mode||'listen',j,k,w,a,z,f:s.f[j],nome:oculto?'Unknown':gente(s.c[s.f[j].q]||s.f[j].q)};fase='toca';errou=0;SOM.de(s).catch(()=>{});
   h.dataset.f=fase;q('h2').textContent=o.nome;q('p').textContent=oculto?'is calling':'is calling · '+s.t;q('.hw').innerHTML=WO.botao();
   q('.hf').innerHTML='<button type="button" class="nao">Not Now</button><button type="button" class="sim">Answer</button>';pintaModo()}
 function atende(){fase='fala';h.dataset.f=fase;const {f,k,w,a,z}=o,cap=k===0,m=t=>cap?t[0].toUpperCase()+t.slice(1):t;
@@ -39,7 +39,7 @@ function atende(){fase='fala';h.dataset.f=fase;const {f,k,w,a,z}=o,cap=k===0,m=t
   q('h2').innerHTML=f.w.slice(a,z).map((x,i)=>{if(i+a!==k)return esc(x[0]);const c=miolo(x[0]),p=x[0].indexOf(c);return '<span class="junto">'+esc(x[0].slice(0,p))+'<span class="vao" style="--n:'+c.length+'">&nbsp;</span>'+esc(x[0].slice(p+c.length))+'</span>'}).join(' ');
   q('p').textContent=oculto?'what did they say?':'what did '+o.nome.replace(/^The/,'the').replace(/^Someone/,'they')+' say?';
   q('.hf').innerHTML=[w,...outras(w)].sort(()=>Math.random()-.5).map(x=>'<button type="button" data-w="'+esc(x)+'">'+esc(m(x))+'</button>').join('');repete()}
-function repete(){if(fase==='fala'){const {f,a,z}=o;seg(Math.max(0,(a?f.w[a][1]:f.s)-.05),z<f.w.length?f.w[z-1][2]+.06:f.e,()=>{})}}
+function repete(){if(fase==='fala'){const {f,a,z}=o;SOM.toca(o.s,{s:Math.max(0,(a?f.w[a][1]:f.s)-.05),e:z<f.w.length?f.w[z-1][2]+.06:f.e,w:f.w.slice(a,z).map((x,m)=>({t:x[0],s:x[1],e:x[2],j:o.j,k:a+m}))},null,()=>{})}}
 function escolhe(b){if(fase!=='fala'||b.disabled)return;
   if(b.dataset.w!==o.w){errou++;b.disabled=true;anima(q('h2'),[{translate:'0'},{translate:'-12px'},{translate:'12px'},{translate:'0'}],{duration:260});return repete()}
   fase='certo';h.dataset.f=fase;halt();const v=q('.vao'),a=b.getBoundingClientRect();v.textContent=b.textContent;v.classList.add('cheio');const c=v.getBoundingClientRect();
