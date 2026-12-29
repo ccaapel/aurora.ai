@@ -5,9 +5,11 @@
    Cada situation tem as suas palavras, e cada abertura traz outras. No modo oculto quem liga é desconhecido e nada é gravado */
 const CALL=(()=>{
 let C=store.get('ec-call',{last:[],u:{}});if(C.v!==2)C={last:C.last||[],u:{},v:2}; // v 2: a ordem mudou, começa pela mais difícil // last: últimas situations que ligaram; u: {situation: quantas palavras dela já saíram}
-let o=null,fase='',errou=0,escondido=0,vocab=null,R=[],ri=0,ok5=0;
+let o=null,fase='',errou=0,escondido=0,vocab=null,R=[],ri=0,ok5=0,vezes=0;
+// quantas perguntas: ele digita no topo, de 1 a 99 (Pedro, 29/12/2026)
+const MAX=99;let N=store.get('ec-total',5);if(!(N>=1&&N<=MAX))N=5;
 const h=document.createElement('dialog');h.id='home';h.setAttribute('aria-label','home');
-h.innerHTML='<div class="htop"><button type="button" class="modo"></button><button type="button" class="hl">Lessons</button></div><div class="hc"><div class="marca">aurora.ai</div><div class="pontos" aria-hidden="true"></div><button type="button" class="hb" aria-label="hear it again"></button><h2></h2><p aria-live="polite"></p></div><div class="hf"></div>';
+h.innerHTML='<div class="htop"><button type="button" class="modo"></button><form class="tot"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" enterkeyhint="done" autocomplete="off" aria-label="how many questions"><span></span></form><button type="button" class="hl">Lessons</button></div><div class="hc"><div class="marca">aurora.ai</div><div class="pontos" aria-hidden="true"></div><button type="button" class="hb" aria-label="hear it again"></button><h2></h2><p aria-live="polite"></p></div><div class="hf"></div>';
 body.append(h);const q=x=>h.querySelector(x);
 
 /* ---------- as palavras ---------- */
@@ -36,17 +38,28 @@ function quemLiga(){if(oculto){const l=S.filter(s=>!C.last.includes(s.id)&&novas
   const l=rank({S,P,A,M,here:null});for(const s of S)if(!P[s.id]&&!l.some(x=>x.s===s))l.push({s,mode:'listen'});for(const s of S)if(!l.some(x=>x.s===s))l.push({s,mode:'listen'});
   const longe4=l.filter(x=>!C.last.slice(-5).includes(x.s.id));return longe4.find(x=>novas(x.s))||longe4[0]}
 const gente=n=>/^[A-Z]/.test(n)?n:n.length<2?'Someone':'The '+n;
-function rodada(c){const s=c.s,l=senhas(s),n=C.u[s.id]||0,[j,k,w,a,z]=l[n%l.length];C.u[s.id]=n+1;C.last=[...C.last,s.id].slice(-10);
+function rodada(c){const s=c.s,l=senhas(s),ja=new Set(R.map(r=>r.w));let n=C.u[s.id]||0;for(let i=0;i<l.length&&ja.has(l[n%l.length][2]);i++)n++; // a mesma palavra não cai duas vezes na rodada
+  const [j,k,w,a,z]=l[n%l.length];C.u[s.id]=n+1;C.last=[...C.last,s.id].slice(-10);
   return {s,mode:c.mode||'listen',j,k,w,a,z,f:s.f[j],nome:oculto?'Unknown':gente(s.c[s.f[j].q]||s.f[j].q),ok:null}}
 // as 5 rodadas saem juntas: quem liga primeiro é a situation que ele mais precisa, e é nela que Start entra
 // a primeira é a que ele mais precisa; as outras 4 vêm de livros e lessons diferentes, para mexer em tudo o que ele já viu (Pedro, 28/12/2026)
 function variadas(n,fora){const usa=new Set(fora),l=S.filter(s=>!usa.has(s.id)&&!C.last.includes(s.id)&&novas(s)).sort(()=>Math.random()-.5),r=[],livros=[...new Set(S.map(s=>s.b))].sort(()=>Math.random()-.5);
   for(let k=0;r.length<n&&k<n*4;k++){const b=livros[k%livros.length],x=l.find(s=>s.b===b&&!r.some(y=>y.s===s||y.s.l===s.l&&y.s.b===s.b));if(x)r.push({s:x,mode:'listen'})}
   for(const x of l)if(r.length<n&&!r.some(y=>y.s===x))r.push({s:x,mode:'listen'});return r}
-function toca(){halt();R=[rodada(quemLiga())];for(const c of variadas(4,[R[0].s.id]))R.push(rodada(c));while(R.length<5)R.push(rodada(quemLiga()));store.set('ec-call',C);ri=0;ok5=0;o=R[0];fase='toca';errou=0;SOM.de(o.s).catch(()=>{});
-  h.dataset.f=fase;q('h2').textContent=o.nome;q('p').textContent=oculto?'has a message':'has a message · '+o.s.t;pontos();
+function enche(){for(const c of variadas(N-R.length,R.map(r=>r.s.id)))R.push(rodada(c));
+  // acabaram as situations novas: volta às que apareceram há mais tempo, com outra palavra
+  while(R.length<N){const rec=R.slice(-20).map(r=>r.s),l=S.filter(s=>!rec.includes(s));R.push(rodada({s:l[Math.floor(Math.random()*l.length)],mode:'listen'}))}store.set('ec-call',C)}
+// mudou o total: aumentar continua de onde está, até no fim; diminuir nunca apaga o que ele já respondeu
+function muda(n){N=n;store.set('ec-total',N);pintaN();if(!fase||fase==='entra')return;const antes=R.length;if(N>antes)enche();else if(fase!=='fim')R.length=Math.max(N,fase==='toca'?1:ri+1);
+  if(fase==='fim'){if(R.length>antes){pergunta();anima(q('.hc'),[{opacity:0,translate:'24px 0'},{opacity:1,translate:'0 0'}],{duration:320})}return}
+  h.classList.toggle('muitas',R.length>10);const p=q('.seg');if(p)p.textContent=ri<R.length-1?'Next':'Done';if(R[ri+1])SOM.de(R[ri+1].s).catch(()=>{});pontos()}
+const caixaN=q('.tot input');function pintaN(){caixaN.value=N;q('.tot span').textContent=N===1?'Question':'Questions'}
+caixaN.onfocus=()=>caixaN.select();caixaN.oninput=()=>{caixaN.value=caixaN.value.replace(/\D/g,'')};caixaN.onchange=()=>{const n=Math.min(MAX,+caixaN.value||0);n&&n!==N?muda(n):pintaN()};caixaN.onblur=pintaN;
+q('.tot').onsubmit=e=>{e.preventDefault();caixaN.blur()};q('.tot').onclick=()=>caixaN.focus();
+function toca(){halt();vezes++;R=[];R=[rodada(quemLiga())];enche();pintaN();h.classList.toggle('muitas',R.length>10);ri=0;ok5=0;o=R[0];fase='toca';errou=0;SOM.de(o.s).catch(()=>{});
+  h.dataset.f=fase;q('h2').textContent=q('p').textContent='';pontos(); // sem nome nem frase: só a aurora e os dois botões (Pedro, 29/12/2026)
   q('.hf').innerHTML='<button type="button" class="nao">Not Now</button><button type="button" class="sim">Listen</button>';pintaModo()}
-function pontos(){q('.pontos').innerHTML=fase==='toca'?'':R.map((r,k)=>'<i class="'+(r.ok===true?'on':r.ok===false?'mal':k===ri&&fase!=='fim'?'vez':'')+'"></i>').join('')}
+function pontos(){q('.pontos').innerHTML=fase==='toca'?'':'<span style="--g:'+(R.length>40?1:R.length>15?2:R.length>5?4:6)+'px;--l:'+Math.min(R.length*34-6,360)+'px">'+R.map((r,k)=>'<i class="'+(r.ok===true?'on':r.ok===false?'mal':k===ri&&fase!=='fim'?'vez':'')+'"></i>').join('')+'</span>'+(R.length>5&&fase!=='fim'?'<b>'+(ri+1)+' of '+R.length+'</b>':'')}
 function atende(){ri=0;pergunta()}
 // a situation de cada rodada vai para trás da ligação: a força da voz (o fio do telefone) e o áudio vêm dela
 function pergunta(){o=R[ri];open(S.indexOf(o.s),{mode:o.mode});fase='fala';errou=0;h.dataset.f=fase;const {f,k,w,a,z}=o,cap=/^["“]?[A-Z]/.test(f.w[k][0]),m=t=>cap?t[0].toUpperCase()+t.slice(1):t;
@@ -63,12 +76,12 @@ function escolhe(b){if(fase!=='fala'||b.disabled)return;const v=q('.vao'),certo=
   v.textContent=q('.hf .certa').textContent;v.classList.add('cheio','corrige');
   if(certo){const c=v.getBoundingClientRect();anima(v,[{translate:(de.x-c.x)+'px '+(de.y-c.y)+'px',scale:'.5'},{translate:'0 0',scale:'1'}],{duration:480,easing:MOLA})}
   else anima(q('h2'),[{translate:'0'},{translate:'-12px'},{translate:'12px'},{translate:'0'}],{duration:260});
-  const c=CT.acha(o.w);q('p').textContent=c?c.m:'';const n=document.createElement('button');n.type='button';n.className='seg sim';n.textContent=ri<4?'Next':'Done';q('.hf').append(n);pontos();repete()}
+  const c=CT.acha(o.w);q('p').textContent=c?c.m:'';const n=document.createElement('button');n.type='button';n.className='seg sim';n.textContent=ri<R.length-1?'Next':'Done';q('.hf').append(n);pontos();repete()}
 function proxima(){halt();if(++ri<R.length){pergunta();anima(q('.hc'),[{opacity:0,translate:'24px 0'},{opacity:1,translate:'0 0'}],{duration:320})}else fim()}
-// no fim: quantas acertou, as 5 palavras (tocar abre o cartão) e Start entra na situation de quem ligou primeiro
+// no fim: quantas acertou, todas as palavras, as erradas primeiro (tocar abre o cartão) e Start entra na situation de quem ligou primeiro
 // errou alguma: Start leva para a situation dessa palavra, que é o que ele ainda não sabe
-function fim(){halt();fase='fim';h.dataset.f=fase;o=R.find(r=>r.ok===false)||R[0];q('h2').textContent=ok5+' of 5';q('p').textContent=o.s.t;pontos();
-  q('.hf').innerHTML='<div class="cinco5">'+R.map(r=>'<button type="button" class="'+(r.ok?'':'mal')+'" data-c="'+esc(r.w)+'">'+esc(r.w)+'</button>').join('')+'</div><button type="button" class="sim">Start</button>';
+function fim(){halt();fase='fim';h.dataset.f=fase;o=R.find(r=>r.ok===false)||R[0];q('h2').textContent=ok5+' of '+R.length;q('p').textContent=o.s.t;pontos();
+  q('.hf').innerHTML='<div class="cinco5">'+[...R].sort((a,b)=>a.ok-b.ok).map(r=>'<button type="button" class="'+(r.ok?'':'mal')+'" data-c="'+esc(r.w)+'">'+esc(r.w)+'</button>').join('')+'</div><button type="button" class="sim">Start</button>';
   anima(q('.hc'),[{opacity:0,scale:'.96'},{opacity:1,scale:'1'}],{duration:360})}
 function entra(x,y){if(!h.open||fase!=='fim')return;fase='entra';open(S.indexOf(o.s),{mode:o.mode});const a=anima(h,[{clipPath:`circle(150% at ${x}px ${y}px)`},{clipPath:`circle(0% at ${x}px ${y}px)`}],{duration:560,easing:'cubic-bezier(.6,0,.2,1)',fill:'forwards'});
   setMode(o.mode);start();const f=()=>{fase='';h.close();a?.cancel()};if(a)a.onfinish=f;else f()}
@@ -76,15 +89,15 @@ h.onclick=e=>{const b=e.target.closest('button');if(!b||b.matches('.modo')||b.di
   if(b.dataset.c)return CT.abre(b.dataset.c,null,R.map(r=>r.w));
   if(b.matches('.seg'))return proxima();
   if(b.matches('.sim')){if(fase==='toca')atende();else if(fase==='fim'){const r=b.getBoundingClientRect();entra(r.x+r.width/2,r.y+r.height/2)}}
-  else if(b.matches('.nao')){toca();anima(q('.hc'),[{opacity:0,translate:'0 30px'},{opacity:1,translate:'0'}],{duration:360})}
-  else if(b.matches('.hb')){if(fase==='toca')atende();else repete()}
+  else if(b.matches('.nao')){halt();fase='';h.close()} // sem perguntas agora: vai direto para a situation
+  else if(b.matches('.hb')){if(fase==='toca')VIVA.brinca();else repete()}
   else if(b.matches('.hl')){halt();fase='';h.close();$('where').click()}else if(b.dataset.w)escolhe(b)};
 // um toque em qualquer palavra da frase, ou no significado, abre o cartão. Antes de responder, a que falta não aparece nem na lista
 const daFrase=()=>o.f.w.slice(o.a,o.z).filter((_,i)=>fase!=='fala'||i+o.a!==o.k).map(x=>x[0]);
 q('.hc').addEventListener('click',e=>{if(!/^(fala|errou|certo)$/.test(fase))return;const p=e.target.closest('.tp'),v=e.target.closest('.vao,p');if(p)return CT.abre(p.textContent,null,daFrase());if(v&&fase!=='fala')CT.abre(o.w,null,daFrase())});
 h.addEventListener('cancel',()=>{halt();fase=''}); // Esc: sai da ligação e para a fala na hora
 /* ---------- aurora: o ser de letras (aurora.js) ---------- */
-const VIVA=AURORA(h,q('.hb'),()=>({fase,vez:ri,acertos:ok5,texto:!o?'aurora':fase==='toca'?o.nome+o.s.t:fase==='fim'?R.map(r=>r.w).join(''):o.f.w.map(x=>x[0]).join('')}));
+const VIVA=AURORA(h,q('.hb'),()=>({fase,vez:ri,vezes,acertos:ok5,total:R.length||1,texto:!o?'aurora':fase==='toca'?R.map(r=>r.f.w[0][0]).slice(0,12).join(''):fase==='fim'?R.map(r=>r.w).join(''):o.f.w.map(x=>x[0]).join('')}));
 function abre(){if(!h.open)h.showModal();toca()}
 
 /* ---------- modo jogo ou oculto ---------- */
@@ -111,4 +124,4 @@ addEventListener('click',e=>{if(e.target.closest('.modo'))return troca();const z
 /* ---------- toda abertura começa por aqui ---------- */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)escondido=Date.now();else if(S&&!window.semInicio&&Date.now()-escondido>18e5&&(!document.querySelector('dialog[open]')||h.open&&fase==='toca'))abre()});
 pronto1.then(()=>{pintaModo();if(!window.semInicio)abre()});
-return {abre,vale:w=>palavras().has(w),senhas,outras,soa,rodape,pintaModo,teste:()=>({fase,id:o?.s.id,w:o?.w,j:o?.j,nome:o?.nome,errou,ri,ok5,primeira:R[0]?.s.id,destino:(R.find(r=>r.ok===false)||R[0])?.s.id,livros:[...new Set(R.map(r=>r.s.b))].length,viva:VIVA.teste(),aberta:h.open})}})();
+return {abre,vale:w=>palavras().has(w),senhas,outras,soa,rodape,pintaModo,teste:()=>({fase,id:o?.s.id,w:o?.w,j:o?.j,nome:o?.nome,errou,ri,ok5,total:R.length,N,ws:R.map(r=>r.w),primeira:R[0]?.s.id,destino:(R.find(r=>r.ok===false)||R[0])?.s.id,livros:[...new Set(R.map(r=>r.s.b))].length,viva:VIVA.teste(),aberta:h.open})}})();
