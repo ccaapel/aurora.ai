@@ -7,7 +7,7 @@ const CALL=(()=>{
 let C=store.get('ec-call',{last:[],u:{}});if(C.v!==2)C={last:C.last||[],u:{},v:2}; // v 2: a ordem mudou, começa pela mais difícil // last: últimas situations que ligaram; u: {situation: quantas palavras dela já saíram}
 let o=null,fase='',errou=0,escondido=0,vocab=null,R=[],ri=0,ok5=0;
 const h=document.createElement('dialog');h.id='home';h.setAttribute('aria-label','home');
-h.innerHTML='<div class="htop"><button type="button" class="modo"></button><button type="button" class="hw"></button><button type="button" class="hl">Lessons</button></div><div class="hc"><div class="marca">aurora.ai</div><div class="pontos" aria-hidden="true"></div><button type="button" class="hb" aria-label="hear it again"></button><h2></h2><p aria-live="polite"></p></div><div class="hf"></div>';
+h.innerHTML='<div class="htop"><button type="button" class="modo"></button><button type="button" class="hl">Lessons</button></div><div class="hc"><div class="marca">aurora.ai</div><div class="pontos" aria-hidden="true"></div><button type="button" class="hb" aria-label="hear it again"></button><h2></h2><p aria-live="polite"></p></div><div class="hf"></div>';
 body.append(h);const q=x=>h.querySelector(x);
 
 /* ---------- as palavras ---------- */
@@ -44,7 +44,7 @@ function variadas(n,fora){const usa=new Set(fora),l=S.filter(s=>!usa.has(s.id)&&
   for(let k=0;r.length<n&&k<n*4;k++){const b=livros[k%livros.length],x=l.find(s=>s.b===b&&!r.some(y=>y.s===s||y.s.l===s.l&&y.s.b===s.b));if(x)r.push({s:x,mode:'listen'})}
   for(const x of l)if(r.length<n&&!r.some(y=>y.s===x))r.push({s:x,mode:'listen'});return r}
 function toca(){halt();R=[rodada(quemLiga())];for(const c of variadas(4,[R[0].s.id]))R.push(rodada(c));while(R.length<5)R.push(rodada(quemLiga()));store.set('ec-call',C);ri=0;ok5=0;o=R[0];fase='toca';errou=0;SOM.de(o.s).catch(()=>{});
-  h.dataset.f=fase;q('h2').textContent=o.nome;q('p').textContent=oculto?'has a message':'has a message · '+o.s.t;q('.hw').innerHTML=WO.botao();pontos();
+  h.dataset.f=fase;q('h2').textContent=o.nome;q('p').textContent=oculto?'has a message':'has a message · '+o.s.t;pontos();
   q('.hf').innerHTML='<button type="button" class="nao">Not Now</button><button type="button" class="sim">Listen</button>';pintaModo()}
 function pontos(){q('.pontos').innerHTML=fase==='toca'?'':R.map((r,k)=>'<i class="'+(r.ok===true?'on':r.ok===false?'mal':k===ri&&fase!=='fim'?'vez':'')+'"></i>').join('')}
 function atende(){ri=0;pergunta()}
@@ -78,7 +78,7 @@ h.onclick=e=>{const b=e.target.closest('button');if(!b||b.matches('.modo')||b.di
   if(b.matches('.sim')){if(fase==='toca')atende();else if(fase==='fim'){const r=b.getBoundingClientRect();entra(r.x+r.width/2,r.y+r.height/2)}}
   else if(b.matches('.nao')){toca();anima(q('.hc'),[{opacity:0,translate:'0 30px'},{opacity:1,translate:'0'}],{duration:360})}
   else if(b.matches('.hb')){if(fase==='toca')atende();else repete()}
-  else if(b.matches('.hw')){halt();fase='';h.close();WO.comeca()}else if(b.matches('.hl')){halt();fase='';h.close();$('where').click()}else if(b.dataset.w)escolhe(b)};
+  else if(b.matches('.hl')){halt();fase='';h.close();$('where').click()}else if(b.dataset.w)escolhe(b)};
 // um toque em qualquer palavra da frase, ou no significado, abre o cartão. Antes de responder, a que falta não aparece nem na lista
 const daFrase=()=>o.f.w.slice(o.a,o.z).filter((_,i)=>fase!=='fala'||i+o.a!==o.k).map(x=>x[0]);
 q('.hc').addEventListener('click',e=>{if(!/^(fala|errou|certo)$/.test(fase))return;const p=e.target.closest('.tp'),v=e.target.closest('.vao,p');if(p)return CT.abre(p.textContent,null,daFrase());if(v&&fase!=='fala')CT.abre(o.w,null,daFrase())});
