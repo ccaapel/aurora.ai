@@ -343,7 +343,7 @@ body.oculto #wl::before{content:"Ghost · "}
 .situa{display:grid;gap:4px}#cartao .situa .linha{display:block;background:var(--bg);font-size:20px;line-height:1.4;text-align:left}#cartao .situa .linha span{font-size:inherit;color:var(--ink)}#cartao .situa .ela{font-weight:720;color:var(--ink);text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.16em}#cartao .ouve{display:flex;align-items:center;gap:12px;font:inherit;letter-spacing:inherit;color:inherit;min-height:44px;text-align:left}
 @media(min-width:900px) and (min-height:480px){#cartao{margin:auto;inset:0;height:max-content;border-radius:28px}}
 .pontos{display:flex;align-items:center;justify-content:center;gap:12px;height:6px;max-width:100%}.pontos span{display:flex;gap:var(--g);width:min(var(--l),58vw)}.pontos b{font-size:15px;font-weight:600;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}.pontos i{flex:1;min-width:0;height:6px;border-radius:3px;background:var(--line)}.pontos .vez{background:var(--dim)}.pontos .on{background:var(--ok)}.pontos .mal{background:var(--no)}
-.hf button.certa:disabled{opacity:1;background:var(--ok);color:var(--bg);text-decoration:none}.hf button.mal{opacity:.5;text-decoration:line-through;text-decoration-color:var(--no)}
+.hf button.lida{opacity:.7;text-decoration:underline dotted .05em;text-underline-offset:.2em}.hf button.certa{opacity:1;background:var(--ok);color:var(--bg);text-decoration:none}.hf button.mal{opacity:.7;text-decoration:line-through;text-decoration-color:var(--no)}
 .vao.corrige{color:var(--ok);cursor:pointer;text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.12em}
 [data-f=errou] .hc p{color:var(--ink);max-width:28ch}
 .hf .seg{flex-basis:100%;max-width:240px}

@@ -49,8 +49,9 @@ function roda(){({catch:acha,junto,cai,so,eco,fix,cria,cena})[fase]?.()}
 function acha(){escreve();if(achou!==null){q('.sh-t').querySelectorAll('.w')[W.alvo]?.classList.add('achada');tela('escolhe','repeat',achou?'you got it':'look at the green');return ouve(null,()=>{})}
   if(!q('.sh-f').children.length)botoes(W.opcoes().map(([t,f])=>[t,f]));tela('escolhe','repeat','what is missing?');ouve(null,()=>{})}
 // certo ou errado, ensina igual à abertura: a certa em verde, o que ela quer dizer e toda palavra abre o cartão (Pedro, 29/12/2026)
-function responde(b){if(b.disabled||fase!=='catch'||alvo===null)return;const certa=W.palavra(),bom=b.dataset.f==='='+certa;halt();alvo=null;achou=bom;if(!bom)W.errou();
-  for(const x of q('.sh-f').children){x.disabled=true;x.classList.toggle('certa',x.dataset.f==='='+certa);x.classList.toggle('mal',x===b&&!bom)}
+let quando=0;
+function responde(b){if(fase!=='catch')return;if(alvo===null){if(performance.now()-quando>450)CT.abre(b.textContent,null,[...q('.sh-t').querySelectorAll('.w:not(.som)')].map(x=>x.textContent));return}quando=performance.now();const certa=W.palavra(),bom=b.dataset.f==='='+certa;halt();alvo=null;achou=bom;if(!bom)W.errou();
+  for(const x of q('.sh-f').children){x.classList.add('lida');x.classList.toggle('certa',x.dataset.f==='='+certa);x.classList.toggle('mal',x===b&&!bom)}
   const n=document.createElement('button');n.type='button';n.className='sim';n.dataset.f='achou';n.textContent='Next';q('.sh-f').append(n);q('.sh-e').innerHTML=W.significado();if(bom)acerto();else anima(q('.sh-t'),[{translate:'0'},{translate:'-12px'},{translate:'12px'},{translate:'0'}],{duration:260});acha()}
 function junto(){escreve();q('.sh-e').innerHTML=W?W.significado():novas();tela('play','pause',VEZES[vz]>1||W?vez('say it together',n+1):'listen');ouve(null,()=>{falou();if(++n<juntas())later(roda,450);else later(()=>sumindo()?vai('cai'):W?W.segue():vai('so'),500)})}
 // a voz e as palavras somem no mesmo trecho; ele continua. Quando a voz volta, ele ouve sozinho se está junto. O trecho cresce até sobrar só a primeira palavra
@@ -175,7 +176,7 @@ box.addEventListener('click',e=>{const y0=e.target.closest('.sh-t .w'),fr=()=>[.
   if(y&&!swiped&&fase!=='cena'&&fase!=='fim'&&fase!=='cria'&&fase!=='troca')return soPalavra([...q('.sh-t').querySelectorAll('.w')].indexOf(y));
   const z=y||e.target.closest('.dele .pw');if(z&&!swiped)return WO.diz(limpa(z.textContent),.6);const nv=e.target.closest('.novas div');if(nv&&!swiped)return CT.abre(nv.children[0].textContent,nv.children[1].textContent,fr());const b=e.target.closest('[data-f]');if(!b||b===box||swiped)return;const f=b.dataset.f;
   if(W&&W.toque(f,b))return;
-  if(f==='achou')return vai(W.depoisDeAchar());if(f==='fix'||f==='cria')return vai(f);if(/^t[012]$/.test(f)&&fase==="cria"&&tres3)return WO.diz(tres3.t[+f[1]]);if(f==='depois')return depois();if(f==='ex')return WO.diz(ideia.ex);
+  if(f==='achou')return e.detail&&performance.now()-quando<450?0:vai(W.depoisDeAchar());if(f==='fix'||f==='cria')return vai(f);if(/^t[012]$/.test(f)&&fase==="cria"&&tres3)return WO.diz(tres3.t[+f[1]]);if(f==='depois')return depois();if(f==='ex')return WO.diz(ideia.ex);
   if(f[0]==='=')responde(b);else if(f==='denovo')vai('junto');else if(f==='segue')segue();else if(f==='outra')comeca();else if(f[0]==='>')open(S.findIndex(s=>s.id===f.slice(1)),{play:true});
   else if(fase==='eco'&&meu){halt();(f==='eu'?tocaEu:tocaEles)(()=>pronto(medida))}});
 function anel(){if(W&&W.anel())return;if(st==='idle')return start();if(st==='done')return open(S.indexOf(suggest().s),{play:true});if(st==='paused'){if(pausado)return continua();WO.cala();halt();return roda()}

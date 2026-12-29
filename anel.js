@@ -24,6 +24,9 @@ function drawRing(now,dt,t,on){
 addEventListener('pointerdown',e=>{const r=document.createElement('span');r.className='tap';r.style.left=e.clientX+'px';r.style.top=e.clientY+'px';(document.querySelector('dialog[open]')||body).append(r);setTimeout(()=>r.remove(),600)});
 
 /* ---------- reação da luz ---------- */
+// janela aberta por cima desliga a tela de trás; ao fechar, o Chrome às vezes esquece de religar o que já foi animado, e a frase fica visível sem
+// receber clique. Mudar um valor herdado obriga a refazer tudo. Trava: testes/toque.mjs (29/12/2026)
+document.addEventListener('close',()=>document.body.style.setProperty('--religa',performance.now()),true);
 const anima=(el,q,o)=>still||!el?null:el.animate(q,{duration:420,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards',...o});
 const MOLA='cubic-bezier(.34,1.45,.64,1)';
 function onda(n=1,ate=4){if(still)return;const r=cv.getBoundingClientRect();

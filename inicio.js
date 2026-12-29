@@ -5,7 +5,7 @@
    Cada situation tem as suas palavras, e cada abertura traz outras. No modo oculto quem liga é desconhecido e nada é gravado */
 const CALL=(()=>{
 let C=store.get('ec-call',{last:[],u:{}});if(C.v!==2)C={last:C.last||[],u:{},v:2}; // v 2: a ordem mudou, começa pela mais difícil // last: últimas situations que ligaram; u: {situation: quantas palavras dela já saíram}
-let o=null,fase='',errou=0,escondido=0,vocab=null,R=[],ri=0,ok5=0,vezes=0;
+let o=null,fase='',quando=0,errou=0,escondido=0,vocab=null,R=[],ri=0,ok5=0,vezes=0;
 // quantas perguntas: ele digita no topo, de 1 a 99 (Pedro, 29/12/2026)
 const MAX=99;let N=30; // toda abertura começa em 30; o que ele digitar vale até fechar
 const h=document.createElement('dialog');h.id='home';h.setAttribute('aria-label','home');
@@ -75,10 +75,11 @@ function pergunta(){o=R[ri];open(S.indexOf(o.s),{mode:o.mode});fase='fala';errou
   q('.hf').innerHTML=[w,...outras(w)].sort(()=>Math.random()-.5).map(x=>'<button type="button" data-w="'+esc(x)+'">'+esc(m(x))+'</button>').join('');pontos();
   if(R[ri+1])SOM.de(R[ri+1].s).catch(()=>{});repete()}
 function repete(){if(/^(fala|errou|certo)$/.test(fase)){const {f,a,z}=o;SOM.toca(o.s,{s:Math.max(0,(a?f.w[a][1]:f.s)-.05),e:z<f.w.length?f.w[z-1][2]+.06:f.e,w:f.w.slice(a,z).map((x,m)=>({t:x[0],s:x[1],e:x[2],j:o.j,k:a+m}))},null,()=>{})}}
-function escolhe(b){if(fase!=='fala'||b.disabled)return;const v=q('.vao'),certo=b.dataset.w===o.w,de=b.getBoundingClientRect();halt();
+function escolhe(b){const v=q('.vao'),certo=b.dataset.w===o.w,de=b.getBoundingClientRect();halt();
   // certo ou errado, ensina igual: a palavra no lugar, o que ela quer dizer, a fala de novo e toda palavra abre o cartão
-  o.ok=certo;anota(o);if(certo)ok5++;else errou=1;fase=certo?'certo':'errou';h.dataset.f=fase;
-  for(const x of q('.hf').children){x.disabled=true;x.classList.toggle('mal',x===b&&!certo);x.classList.toggle('certa',x.dataset.w===o.w)}
+  // as três opções continuam vivas: tocar numa abre o cartão dela (Pedro, 29/12/2026)
+  quando=performance.now();o.ok=certo;anota(o);if(certo)ok5++;else errou=1;fase=certo?'certo':'errou';h.dataset.f=fase;
+  for(const x of q('.hf').children){x.classList.add('lida');x.classList.toggle('mal',x===b&&!certo);x.classList.toggle('certa',x.dataset.w===o.w)}
   v.textContent=q('.hf .certa').textContent;v.classList.add('cheio','corrige');
   if(certo){const c=v.getBoundingClientRect();anima(v,[{translate:(de.x-c.x)+'px '+(de.y-c.y)+'px',scale:'.5'},{translate:'0 0',scale:'1'}],{duration:480,easing:MOLA})}
   else anima(q('h2'),[{translate:'0'},{translate:'-12px'},{translate:'12px'},{translate:'0'}],{duration:260});
@@ -93,11 +94,11 @@ function entra(x,y){if(!h.open||fase!=='fim')return;fase='entra';open(S.indexOf(
   setMode(o.mode);start();const f=()=>{fase='';h.close();a?.cancel()};if(a)a.onfinish=f;else f()}
 h.onclick=e=>{const b=e.target.closest('button');if(!b||b.matches('.modo')||b.disabled)return;
   if(b.dataset.c)return CT.abre(b.dataset.c,null,R.map(r=>r.w));
-  if(b.matches('.seg'))return proxima();
+  if(b.matches('.seg'))return e.detail&&performance.now()-quando<450?0:proxima(); // o Next aparece embaixo do dedo: o segundo toque rápido não pula a pergunta
   if(b.matches('.sim')){if(fase==='toca')atende();else if(fase==='fim'){const r=b.getBoundingClientRect();entra(r.x+r.width/2,r.y+r.height/2)}}
   else if(b.matches('.nao')){halt();fase='';h.close()} // sem perguntas agora: vai direto para a situation
   else if(b.matches('.hb')){if(fase==='toca')VIVA.brinca();else repete()}
-  else if(b.matches('.hl')){halt();fase='';h.close();$('where').click()}else if(b.dataset.w)escolhe(b)};
+  else if(b.matches('.hl')){halt();fase='';h.close();$('where').click()}else if(b.dataset.w){if(fase==='fala')escolhe(b);else if(performance.now()-quando>450)CT.abre(b.textContent,null,daFrase())}}; // o toque duplo que respondeu não abre o cartão sem querer
 // um toque em qualquer palavra da frase, ou no significado, abre o cartão. Antes de responder, a que falta não aparece nem na lista
 const daFrase=()=>o.f.w.slice(o.a,o.z).filter((_,i)=>fase!=='fala'||i+o.a!==o.k).map(x=>x[0]);
 q('.hc').addEventListener('click',e=>{if(!/^(fala|errou|certo)$/.test(fase))return;const p=e.target.closest('.tp'),v=e.target.closest('.vao,p');if(p)return CT.abre(p.textContent,null,daFrase());if(v&&fase!=='fala')CT.abre(o.w,null,daFrase())});
