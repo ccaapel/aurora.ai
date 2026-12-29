@@ -8,7 +8,7 @@ const SH=(()=>{
 const VEZES=[1,2,3,5];let vz=store.get('ec-ouve',0);if(!VEZES[vz])vz=0;
 // quantas vezes a voz toca antes da vez dele: primeiro junto, depois sumindo
 const juntas=()=>Math.ceil(VEZES[vz]/2),sumindo=()=>W?Math.max(1,VEZES[vz]-juntas()):VEZES[vz]-juntas();
-let ps=[],i=0,fase='',n=0,alvo=null,buraco=null,ditas=0,meu=null,rec=null,fluxo=null,semMic=false,mudo=false,tocando='',medida='',alvoFix=null,W=null,ideia=null,tentou='';
+let ps=[],i=0,fase='',n=0,alvo=null,buraco=null,ditas=0,meu=null,rec=null,fluxo=null,semMic=false,mudo=false,tocando='',medida='',alvoFix=null,achou=null,W=null,ideia=null,tentou='';
 const box=document.createElement('section');box.id='sh';box.hidden=true;box.setAttribute('aria-label','shadowing');
 box.innerHTML='<div class="sh-b" aria-hidden="true"></div><div class="sh-m"><h2 class="sh-t"></h2><div class="sh-e"></div></div><div class="hf sh-f"></div>';$('stage').append(box);
 const q=x=>box.querySelector(x),limpa=w=>w.replace(/[.,!?"]/g,'');
@@ -42,14 +42,16 @@ const ouve=(b,f)=>SOM.toca(sit,P0(),b,f);
 function comeca(){halt();closeGuide();W=null;ps=pedacos(sit);i=Math.min(lugar(),ps.length-1);ditas=0;fase='';li=0;body.classList.add('live');box.hidden=false;entraPedaco()}
 function lugar(){return L[sit.id]||0}
 let L=oculto?{}:store.get('ec-sh',{});
-function entraPedaco(){meu=null;alvoFix=null;SOM.de(sit).catch(()=>{});ideia=FR.idea(sit,P0());tentou='';alvo=W?W.alvo:null;vai(alvo===null?'junto':'catch');anima(q('.sh-m'),[{opacity:0,translate:'0 32px'},{opacity:1,translate:'0 0'}])}
+function entraPedaco(){meu=null;alvoFix=null;SOM.de(sit).catch(()=>{});ideia=FR.idea(sit,P0());tentou='';achou=null;alvo=W?W.alvo:null;vai(alvo===null?'junto':'catch');anima(q('.sh-m'),[{opacity:0,translate:'0 32px'},{opacity:1,translate:'0 0'}])}
 function vai(f){halt();fase=f;n=0;q('.sh-e').innerHTML='';botoes([]);box.dataset.f=f;barra();roda()}
 function roda(){({catch:acha,junto,cai,so,eco,fix,cria,cena})[fase]?.()}
 // a palavra que falta: só em 5 Words (W)
-function acha(){escreve();if(!q('.sh-f').children.length)botoes(W.opcoes());tela('escolhe','repeat','what is missing?');ouve(null,()=>{})}
-function responde(b){if(b.disabled||fase!=='catch'||alvo===null)return;
-  if(!b.classList.contains('certa')){b.disabled=true;W?.errou();anima(q('.sh-t'),[{translate:'0'},{translate:'-12px'},{translate:'12px'},{translate:'0'}],{duration:260});return ouve(null,()=>{})}
-  halt();alvo=null;st='play';escreve();q('.sh-f').style.visibility='hidden';acerto();later(()=>vai(W?W.depoisDeAchar():'junto'),650)}
+function acha(){escreve();if(achou!==null){q('.sh-t').querySelectorAll('.w')[W.alvo]?.classList.add('achada');tela('escolhe','repeat',achou?'you got it':'look at the green');return ouve(null,()=>{})}
+  if(!q('.sh-f').children.length)botoes(W.opcoes().map(([t,f])=>[t,f]));tela('escolhe','repeat','what is missing?');ouve(null,()=>{})}
+// certo ou errado, ensina igual à abertura: a certa em verde, o que ela quer dizer e toda palavra abre o cartão (Pedro, 29/12/2026)
+function responde(b){if(b.disabled||fase!=='catch'||alvo===null)return;const certa=W.palavra(),bom=b.dataset.f==='='+certa;halt();alvo=null;achou=bom;if(!bom)W.errou();
+  for(const x of q('.sh-f').children){x.disabled=true;x.classList.toggle('certa',x.dataset.f==='='+certa);x.classList.toggle('mal',x===b&&!bom)}
+  const n=document.createElement('button');n.type='button';n.className='sim';n.dataset.f='achou';n.textContent='Next';q('.sh-f').append(n);q('.sh-e').innerHTML=W.significado();if(bom)acerto();else anima(q('.sh-t'),[{translate:'0'},{translate:'-12px'},{translate:'12px'},{translate:'0'}],{duration:260});acha()}
 function junto(){escreve();q('.sh-e').innerHTML=W?W.significado():novas();tela('play','pause',VEZES[vz]>1||W?vez('say it together',n+1):'listen');ouve(null,()=>{falou();if(++n<juntas())later(roda,450);else later(()=>sumindo()?vai('cai'):W?W.segue():vai('so'),500)})}
 // a voz e as palavras somem no mesmo trecho; ele continua. Quando a voz volta, ele ouve sozinho se está junto. O trecho cresce até sobrar só a primeira palavra
 function cai(){const t=P0().w.length,m=sumindo(),x=m>1?n/(m-1):.5,c=Math.max(1,Math.round((t-1)*(.34+.66*x))),a=t<2?0:1+Math.floor((t-1-c)/2);buraco=[a,Math.min(t,a+c)];
@@ -163,13 +165,17 @@ function fim(){halt();delete L[sit.id];store.set('ec-sh',L);mark(sit.id,8);grava
 
 /* ---------- toques ---------- */
 // um toque: só aquela palavra, devagar. Dois toques: o cartão dela. Na palavra que falta, nada (Pedro, 28/12/2026)
-box.addEventListener('click',e=>{const y0=e.target.closest('.sh-t .w'),y=y0&&fase!=='catch'&&!y0.classList.contains('som')?y0:null,pw=y||e.target.closest('.dele .pw');
-  if(pw&&!swiped&&CT.dois(pw))return CT.abre(pw.textContent);
+box.addEventListener('click',e=>{const y0=e.target.closest('.sh-t .w'),fr=()=>[...q('.sh-t').querySelectorAll('.w:not(.som)')].map(x=>x.textContent);
+  // na palavra que falta, em Before now later e na lista do fim, um toque já explica
+  if(!swiped&&fase==='catch'&&y0&&!y0.classList.contains('som'))return CT.abre(y0.textContent,null,fr());
+  const sg=e.target.closest('.sig');if(sg&&!swiped)return CT.abre(sg.querySelector('b')?.textContent||q('.sh-t').textContent,null,fr());if(fase==='troca'&&!swiped&&e.target.closest('.sh-t'))return CT.abre(q('.sh-t').textContent);const ft=e.target.closest('.feitas b');if(ft&&!swiped)return CT.abre(ft.textContent,null,[...q('.sh-e').querySelectorAll('.feitas b')].map(x=>x.textContent));
+  const y=y0&&fase!=='catch'&&!y0.classList.contains('som')?y0:null,pw=y||e.target.closest('.dele .pw');
+  if(pw&&!swiped&&CT.dois(pw))return CT.abre(pw.textContent,null,y?fr():[...q('.dele').querySelectorAll('.pw')].map(x=>x.textContent));
   if(y&&fase==='eco'&&st==='escolhe'&&meu?.ps)return umaPalavra([...q('.sh-t').querySelectorAll('.w')].indexOf(y));
   if(y&&!swiped&&fase!=='cena'&&fase!=='fim'&&fase!=='cria'&&fase!=='troca')return soPalavra([...q('.sh-t').querySelectorAll('.w')].indexOf(y));
-  const z=y||e.target.closest('.dele .pw');if(z&&!swiped)return WO.diz(limpa(z.textContent),.6);const nv=e.target.closest('.novas div');if(nv&&!swiped)return CT.abre(nv.children[0].textContent,nv.children[1].textContent);const b=e.target.closest('[data-f]');if(!b||b===box||swiped)return;const f=b.dataset.f;
+  const z=y||e.target.closest('.dele .pw');if(z&&!swiped)return WO.diz(limpa(z.textContent),.6);const nv=e.target.closest('.novas div');if(nv&&!swiped)return CT.abre(nv.children[0].textContent,nv.children[1].textContent,fr());const b=e.target.closest('[data-f]');if(!b||b===box||swiped)return;const f=b.dataset.f;
   if(W&&W.toque(f,b))return;
-  if(f==='fix'||f==='cria')return vai(f);if(/^t[012]$/.test(f)&&fase==="cria"&&tres3)return WO.diz(tres3.t[+f[1]]);if(f==='depois')return depois();if(f==='ex')return WO.diz(ideia.ex);
+  if(f==='achou')return vai(W.depoisDeAchar());if(f==='fix'||f==='cria')return vai(f);if(/^t[012]$/.test(f)&&fase==="cria"&&tres3)return WO.diz(tres3.t[+f[1]]);if(f==='depois')return depois();if(f==='ex')return WO.diz(ideia.ex);
   if(f[0]==='=')responde(b);else if(f==='denovo')vai('junto');else if(f==='segue')segue();else if(f==='outra')comeca();else if(f[0]==='>')open(S.findIndex(s=>s.id===f.slice(1)),{play:true});
   else if(fase==='eco'&&meu){halt();(f==='eu'?tocaEu:tocaEles)(()=>pronto(medida))}});
 function anel(){if(W&&W.anel())return;if(st==='idle')return start();if(st==='done')return open(S.indexOf(suggest().s),{play:true});if(st==='paused'){if(pausado)return continua();WO.cala();halt();return roda()}

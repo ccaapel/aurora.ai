@@ -24,7 +24,8 @@ function palavra(){const w=l[x];c=falasDe(w);parte=rever.includes(w)||!c.length?
 function fala(){const n=(K[l[x].w]?.r||0)*2+parte,a=c[n%c.length];halt();sit=a.s;cur=S.indexOf(sit);au.removeAttribute('src');som();$('wt').textContent='Word '+(x+1)+' of '+l.length;$('wl').textContent=sit.t+' · English '+sit.b;ctx.alvo=a.k;SH.empresta(ctx,a.p);SH.entraPedaco()}
 const cap=(t,a)=>a.p.w[a.k].t.match(/^[A-Z]/)?t[0].toUpperCase()+t.slice(1):t;
 const ctx={alvo:0,
- opcoes(){const w=l[x],a={p:{w:pecas()},k:ctx.alvo};return [w.w,...w.c].sort(()=>Math.random()-.5).map(t=>[cap(t,a),'='+t,t===w.w?'certa':''])},
+ opcoes(){const w=l[x],a={p:{w:pecas()},k:ctx.alvo};return [w.w,...w.c].sort(()=>Math.random()-.5).map(t=>[cap(t,a),'='+t])},
+ palavra:()=>l[x].w,
  depoisDeAchar:()=>parte?'cai':'junto',significado:()=>sig(l[x]),
  barra(f){const p={catch:.1,junto:.3,cai:.55}[f]||0;return l.map((_,k)=>'<i style="--p:'+(k<x||f==='fim'?1:k>x?0:parte===2?.85:p+parte*.25)+'"></i>').join('')},
  errou(){marcaRuim()},
