@@ -64,7 +64,7 @@ caixaN.onfocus=()=>caixaN.select();caixaN.oninput=()=>{caixaN.value=caixaN.value
 q('.tot').onsubmit=e=>{e.preventDefault();caixaN.blur()};q('.tot').onclick=()=>caixaN.focus();
 function toca(){halt();vezes++;R=[];C.r=(C.r||0)+1;R=[rodada(quemLiga())];enche();pintaN();h.classList.toggle('muitas',R.length>10);ri=0;ok5=0;o=R[0];fase='toca';errou=0;SOM.de(o.s).catch(()=>{});
   h.dataset.f=fase;q('h2').textContent=q('p').textContent='';pontos(); // sem nome nem frase: só a aurora e os dois botões (Pedro, 29/12/2026)
-  q('.hf').innerHTML='<button type="button" class="nao">Not Now</button><button type="button" class="sim">Listen</button>';pintaModo()}
+  q('.hf').innerHTML='<button type="button" class="nao">Not Now</button><button type="button" data-aprende>Learn</button><button type="button" class="sim">Listen</button>';pintaModo()}
 function pontos(){q('.pontos').innerHTML=fase==='toca'?'':'<span style="--g:'+(R.length>40?1:R.length>15?2:R.length>5?4:6)+'px;--l:'+Math.min(R.length*34-6,360)+'px">'+R.map((r,k)=>'<i class="'+(r.ok===true?'on':r.ok===false?'mal':k===ri&&fase!=='fim'?'vez':'')+'"></i>').join('')+'</span>'+(R.length>5&&fase!=='fim'?'<b>'+(ri+1)+' of '+R.length+'</b>':'')}
 function atende(){ri=0;pergunta()}
 // a situation de cada rodada vai para trás da ligação: a força da voz (o fio do telefone) e o áudio vêm dela
@@ -113,10 +113,10 @@ function pintaModo(){body.classList.toggle('oculto',oculto);for(const b of docum
 function troca(){sossega();halt();gravaDia();oculto=!oculto;store.set('ec-modo',oculto?'ghost':'game');sujo=false;resto=0;le();
   if(!oculto&&window.claude?.use)sync().catch(()=>{});
   pintaModo();setMode('listen');if(h.open)toca();if($('map').open){if(mb===3)mb=ABA(sit.b);drawMap()}}
-function le(){SH.rele();WO.rele();P=oculto?{}:store.get('ec-progress',{});M=oculto?[]:store.get('ec-mistakes',[]);A=oculto?{}:store.get('ec-at',{});Y=oculto?{}:store.get('ec-days',{});MI.poe(oculto?{}:store.get('ec-missions',{}))}
+function le(){SH.rele();WO.rele();VB.rele();P=oculto?{}:store.get('ec-progress',{});M=oculto?[]:store.get('ec-mistakes',[]);A=oculto?{}:store.get('ec-at',{});Y=oculto?{}:store.get('ec-days',{});MI.poe(oculto?{}:store.get('ec-missions',{}))}
 
 /* ---------- recomeçar: apaga o progresso, com volta ---------- */
-const CH=['ec-sh','ec-w','ec-progress','ec-at','ec-mistakes','ec-days','ec-missions'],vazio=()=>!Object.keys(P).length&&!M.length;
+const CH=['ec-sh','ec-w','ec-b','ec-progress','ec-at','ec-mistakes','ec-days','ec-missions'],vazio=()=>!Object.keys(P).length&&!M.length;
 const rodape=()=>oculto?'':'<div class="zera">'+(vazio()?store.get('ec-backup',null)?'<button type="button" data-z="volta">Undo Start Over</button>':'':'<button type="button" data-z="pede">Start Over</button>')+'</div>';
 function zera(){gravaDia();store.set('ec-backup',Object.fromEntries(CH.map(k=>[k,store.get(k,null)])));const velho={P,M,Y,N:MI.tudo()},at=Date.now();
   for(const k of CH)localStorage.removeItem(k);store.set('ec-reset',at);le();sujo=false;resto=0;
