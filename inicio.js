@@ -5,11 +5,14 @@
    Cada situation tem as suas palavras, e cada abertura traz outras. No modo oculto quem liga é desconhecido e nada é gravado */
 const CALL=(()=>{
 let C=store.get('ec-call',{last:[],u:{}});if(C.v!==2)C={last:C.last||[],u:{},v:2}; // v 2: a ordem mudou, começa pela mais difícil // last: últimas situations que ligaram; u: {situation: quantas palavras dela já saíram}
+// conta de quando a resposta aparece na tela, não de quando o código rodou: no aparelho lento o segundo toque passava
+const depois=()=>{quando=Infinity;requestAnimationFrame(()=>{quando=performance.now()})};
+let nasceu=0;const nova=()=>{nasceu=Infinity;requestAnimationFrame(()=>{nasceu=performance.now()})}; // hora em que a tela atual apareceu: o segundo toque rápido não responde por ele (29/12/2026)
 let o=null,fase='',quando=0,errou=0,escondido=0,vocab=null,R=[],ri=0,ok5=0,vezes=0;
 // quantas perguntas: ele digita no topo, de 1 a 99 (Pedro, 29/12/2026)
 const MAX=99;let N=30; // toda abertura começa em 30; o que ele digitar vale até fechar
 const h=document.createElement('dialog');h.id='home';h.setAttribute('aria-label','home');
-h.innerHTML='<div class="htop"><button type="button" class="modo"></button><form class="tot"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" enterkeyhint="done" autocomplete="off" aria-label="how many questions"><span></span></form><button type="button" class="hl">Lessons</button></div><div class="hc"><div class="marca">aurora.ai</div><div class="pontos" aria-hidden="true"></div><button type="button" class="hb" aria-label="hear it again"></button><h2></h2><p aria-live="polite"></p></div><div class="hf"></div>';
+h.innerHTML='<div class="htop"><button type="button" class="modo"></button><form class="tot"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" enterkeyhint="done" autocomplete="off" aria-label="how many questions"><span></span></form></div><div class="hc"><div class="marca">aurora.ai</div><div class="pontos" aria-hidden="true"></div><button type="button" class="hb" aria-label="hear it again"></button><h2></h2><p aria-live="polite"></p></div><div class="hf"></div>';
 body.append(h);const q=x=>h.querySelector(x);
 
 /* ---------- as palavras ---------- */
@@ -50,7 +53,7 @@ function doLivro(b){const l=S.filter(s=>s.b===b),usa=new Set(R.map(r=>r.s.id)),x
   return x.map(s=>[(C.u[s.id]||0)+Math.random(),s]).sort((a,b)=>a[0]-b[0])[0][1]}
 // o que ele errou volta nas rodadas seguintes, uma a cada 5 perguntas, até acertar 2 vezes. C.e: [{id,j,k,w,a,z,n: acertos, v: rodada em que saiu}]
 const chave=x=>x.id+'_'+x.j+'_'+x.k;
-function devida(b){if(oculto||R.length%5!==2)return null;const x=(C.e||[]).filter(x=>x.v!==C.r&&!R.some(r=>r.w===x.w)).map(x=>[x,S.find(s=>s.id===x.id)]).filter(([,s])=>s&&s.b===b)[0];if(!x)return null;x[0].v=C.r;const [e,s]=x;return {...e,s,mode:'listen',f:s.f[e.j],nome:gente(s.c[s.f[e.j].q]||s.f[e.j].q),ok:null}}
+function devida(b){if(oculto||R.length%5!==2)return null;const x=(C.e||[]).filter(x=>x.v!==C.r&&!R.some(r=>r.w===x.w)).map(x=>[x,S.find(s=>s.id===x.id)]).filter(([,s])=>s&&s.b===b)[0];if(!x)return null;x[0].v=C.r;const [e,s]=x;return {...e,s,mode:'listen',f:s.f[e.j],nome:gente(s.c[s.f[e.j].q]||s.f[e.j].q),ok:null,volta:!!CT.acha(e.w)?.m}}
 function anota(r){if(oculto)return;C.e=C.e||[];const c=chave({id:r.s.id,j:r.j,k:r.k}),x=C.e.find(y=>chave(y)===c);
   if(!r.ok){if(x)x.n=0;else C.e.push({id:r.s.id,j:r.j,k:r.k,w:r.w,a:r.a,z:r.z,n:0,v:C.r})}else if(x&&++x.n>1)C.e=C.e.filter(y=>y!==x);
   C.e=C.e.slice(-200);store.set('ec-call',C)}
@@ -64,21 +67,21 @@ caixaN.onfocus=()=>caixaN.select();caixaN.oninput=()=>{caixaN.value=caixaN.value
 q('.tot').onsubmit=e=>{e.preventDefault();caixaN.blur()};q('.tot').onclick=()=>caixaN.focus();
 function toca(){halt();vezes++;R=[];C.r=(C.r||0)+1;R=[rodada(quemLiga())];enche();pintaN();h.classList.toggle('muitas',R.length>10);ri=0;ok5=0;o=R[0];fase='toca';errou=0;SOM.de(o.s).catch(()=>{});
   h.dataset.f=fase;q('h2').textContent=q('p').textContent='';pontos(); // sem nome nem frase: só a aurora e os dois botões (Pedro, 29/12/2026)
-  q('.hf').innerHTML='<button type="button" class="nao">Not Now</button><button type="button" data-aprende>Learn</button><button type="button" class="sim">Listen</button>';pintaModo()}
+  q('.hf').innerHTML='<button type="button" class="sim">Listen</button>';pintaModo()}
 function pontos(){q('.pontos').innerHTML=fase==='toca'?'':'<span style="--g:'+(R.length>40?1:R.length>15?2:R.length>5?4:6)+'px;--l:'+Math.min(R.length*34-6,360)+'px">'+R.map((r,k)=>'<i class="'+(r.ok===true?'on':r.ok===false?'mal':k===ri&&fase!=='fim'?'vez':'')+'"></i>').join('')+'</span>'+(R.length>5&&fase!=='fim'?'<b>'+(ri+1)+' of '+R.length+'</b>':'')}
-function atende(){ri=0;pergunta()}
+function atende(){NAV.antes();ri=0;pergunta()}
 // a situation de cada rodada vai para trás da ligação: a força da voz (o fio do telefone) e o áudio vêm dela
-function pergunta(){o=R[ri];open(S.indexOf(o.s),{mode:o.mode});fase='fala';errou=0;h.dataset.f=fase;const {f,k,w,a,z}=o,cap=/^["“]?[A-Z]/.test(f.w[k][0]),m=t=>cap?t[0].toUpperCase()+t.slice(1):t;
+function pergunta(){nova();o=R[ri];open(S.indexOf(o.s),{mode:o.mode});fase='fala';errou=0;h.dataset.f=fase;const {f,k,w,a,z}=o,cap=/^["“]?[A-Z]/.test(f.w[k][0]),m=t=>cap?t[0].toUpperCase()+t.slice(1):t;
   h.classList.toggle('longa',f.w.slice(a,z).map(x=>x[0]).join(' ').length>44);
   q('h2').innerHTML=f.w.slice(a,z).map((x,i)=>{if(i+a!==k)return '<span class="tp">'+esc(x[0])+'</span>';const c=miolo(x[0]),p=x[0].indexOf(c);return '<span class="junto">'+esc(x[0].slice(0,p))+'<span class="vao" style="--n:'+c.length+'">&nbsp;</span>'+esc(x[0].slice(p+c.length))+'</span>'}).join(' ');
-  q('p').textContent=oculto?'what did they say?':'what did '+o.nome.replace(/^The/,'the').replace(/^Someone/,'they')+' say?';
+  q('p').textContent=o.volta?CT.acha(o.w).m:oculto?'what did they say?':'what did '+o.nome.replace(/^The/,'the').replace(/^Someone/,'they')+' say?';
   q('.hf').innerHTML=[w,...outras(w)].sort(()=>Math.random()-.5).map(x=>'<button type="button" data-w="'+esc(x)+'">'+esc(m(x))+'</button>').join('');pontos();
   if(R[ri+1])SOM.de(R[ri+1].s).catch(()=>{});repete()}
-function repete(){if(/^(fala|errou|certo)$/.test(fase)){const {f,a,z}=o;SOM.toca(o.s,{s:Math.max(0,(a?f.w[a][1]:f.s)-.05),e:z<f.w.length?f.w[z-1][2]+.06:f.e,w:f.w.slice(a,z).map((x,m)=>({t:x[0],s:x[1],e:x[2],j:o.j,k:a+m}))},null,()=>{})}}
+function repete(){if(/^(fala|errou|certo)$/.test(fase)){const {f,a,z}=o;SOM.toca(o.s,{s:Math.max(0,(a?f.w[a][1]:f.s)-.05),e:z<f.w.length?f.w[z-1][2]+.06:f.e,w:f.w.slice(a,z).map((x,m)=>({t:x[0],s:x[1],e:x[2],j:o.j,k:a+m}))},o.volta&&fase==='fala'?[o.k-a,o.k-a+1]:null,()=>{})}}
 function escolhe(b){const v=q('.vao'),certo=b.dataset.w===o.w,de=b.getBoundingClientRect();halt();
   // certo ou errado, ensina igual: a palavra no lugar, o que ela quer dizer, a fala de novo e toda palavra abre o cartão
   // as três opções continuam vivas: tocar numa abre o cartão dela (Pedro, 29/12/2026)
-  quando=performance.now();o.ok=certo;anota(o);if(certo)ok5++;else errou=1;fase=certo?'certo':'errou';h.dataset.f=fase;
+  depois();o.ok=certo;anota(o);if(certo)ok5++;else errou=1;fase=certo?'certo':'errou';h.dataset.f=fase;
   for(const x of q('.hf').children){x.classList.add('lida');x.classList.toggle('mal',x===b&&!certo);x.classList.toggle('certa',x.dataset.w===o.w)}
   v.textContent=q('.hf .certa').textContent;v.classList.add('cheio','corrige');
   if(certo){const c=v.getBoundingClientRect();anima(v,[{translate:(de.x-c.x)+'px '+(de.y-c.y)+'px',scale:'.5'},{translate:'0 0',scale:'1'}],{duration:480,easing:MOLA})}
@@ -87,25 +90,25 @@ function escolhe(b){const v=q('.vao'),certo=b.dataset.w===o.w,de=b.getBoundingCl
 function proxima(){halt();if(++ri<R.length){pergunta();anima(q('.hc'),[{opacity:0,translate:'24px 0'},{opacity:1,translate:'0 0'}],{duration:320})}else fim()}
 // no fim: quantas acertou, todas as palavras, as erradas primeiro (tocar abre o cartão) e Start entra na situation de quem ligou primeiro
 // errou alguma: Start leva para a situation dessa palavra, que é o que ele ainda não sabe
-function fim(){halt();fase='fim';h.dataset.f=fase;o=R.find(r=>r.ok===false)||R[0];q('h2').textContent=ok5+' of '+R.length;q('p').textContent=o.s.t;pontos();
+function fim(){nova();halt();fase='fim';h.dataset.f=fase;o=R.find(r=>r.ok===false)||R[0];q('h2').textContent=ok5+' of '+R.length;q('p').textContent=o.s.t;pontos();
   q('.hf').innerHTML='<div class="cinco5">'+[...R].sort((a,b)=>a.ok-b.ok).map(r=>'<button type="button" class="'+(r.ok?'':'mal')+'" data-c="'+esc(r.w)+'">'+esc(r.w)+'</button>').join('')+'</div><button type="button" class="sim">Start</button>';
   anima(q('.hc'),[{opacity:0,scale:'.96'},{opacity:1,scale:'1'}],{duration:360})}
 function entra(x,y){if(!h.open||fase!=='fim')return;fase='entra';open(S.indexOf(o.s),{mode:o.mode});const a=anima(h,[{clipPath:`circle(150% at ${x}px ${y}px)`},{clipPath:`circle(0% at ${x}px ${y}px)`}],{duration:560,easing:'cubic-bezier(.6,0,.2,1)',fill:'forwards'});
-  setMode(o.mode);start();const f=()=>{fase='';h.close();a?.cancel()};if(a)a.onfinish=f;else f()}
-h.onclick=e=>{const b=e.target.closest('button');if(!b||b.matches('.modo')||b.disabled)return;
+  setMode(o.mode);start();const f=()=>{fase='fim';h.close();a?.cancel()};if(a)a.onfinish=f;else f()}
+h.onclick=e=>{const b=e.target.closest('button');if(!b||b.matches('.modo')||b.disabled||e.detail&&e.timeStamp-nasceu<400)return;
   if(b.dataset.c)return CT.abre(b.dataset.c,null,R.map(r=>r.w));
-  if(b.matches('.seg'))return e.detail&&performance.now()-quando<450?0:proxima(); // o Next aparece embaixo do dedo: o segundo toque rápido não pula a pergunta
+  if(b.matches('.seg'))return e.detail&&e.timeStamp-quando<450?0:proxima(); // o Next aparece embaixo do dedo: o segundo toque rápido não pula a pergunta
   if(b.matches('.sim')){if(fase==='toca')atende();else if(fase==='fim'){const r=b.getBoundingClientRect();entra(r.x+r.width/2,r.y+r.height/2)}}
-  else if(b.matches('.nao')){halt();fase='';h.close()} // sem perguntas agora: vai direto para a situation
   else if(b.matches('.hb')){if(fase==='toca')VIVA.brinca();else repete()}
-  else if(b.matches('.hl')){halt();fase='';h.close();$('where').click()}else if(b.dataset.w){if(fase==='fala')escolhe(b);else if(performance.now()-quando>450)CT.abre(b.textContent,null,daFrase())}}; // o toque duplo que respondeu não abre o cartão sem querer
+  else if(b.dataset.w){if(fase==='fala')escolhe(b);else if(e.timeStamp-quando>450)CT.abre(b.textContent,null,daFrase())}}; // o toque duplo que respondeu não abre o cartão sem querer
 // um toque em qualquer palavra da frase, ou no significado, abre o cartão. Antes de responder, a que falta não aparece nem na lista
 const daFrase=()=>o.f.w.slice(o.a,o.z).filter((_,i)=>fase!=='fala'||i+o.a!==o.k).map(x=>x[0]);
 q('.hc').addEventListener('click',e=>{if(!/^(fala|errou|certo)$/.test(fase))return;const p=e.target.closest('.tp'),v=e.target.closest('.vao,p');if(p)return CT.abre(p.textContent,null,daFrase());if(v&&fase!=='fala')CT.abre(o.w,null,daFrase())});
-h.addEventListener('cancel',()=>{halt();fase=''}); // Esc: sai da ligação e para a fala na hora
 /* ---------- aurora: o ser de letras (aurora.js) ---------- */
 const VIVA=AURORA(h,q('.hb'),()=>({fase,vez:ri,vezes,acertos:ok5,total:R.length||1,texto:!o?'aurora':fase==='toca'?R.map(r=>r.f.w[0][0]).slice(0,12).join(''):fase==='fim'?R.map(r=>r.w).join(''):o.f.w.map(x=>x[0]).join('')}));
 function abre(){if(!h.open)h.showModal();toca()}
+// voltou no meio da rodada: a mesma pergunta, com o que ele já respondeu
+function retoma(){if(!o||!/^(fala|certo|errou|fim)$/.test(fase))return abre();h.showModal();nova();repete()}
 
 /* ---------- modo jogo ou oculto ---------- */
 function pintaModo(){body.classList.toggle('oculto',oculto);for(const b of document.querySelectorAll('.modo')){b.setAttribute('role','switch');b.setAttribute('aria-checked',oculto);b.setAttribute('aria-label','ghost mode: nothing is saved');
@@ -113,7 +116,7 @@ function pintaModo(){body.classList.toggle('oculto',oculto);for(const b of docum
 function troca(){sossega();halt();gravaDia();oculto=!oculto;store.set('ec-modo',oculto?'ghost':'game');sujo=false;resto=0;le();
   if(!oculto&&window.claude?.use)sync().catch(()=>{});
   pintaModo();setMode('listen');if(h.open)toca();if($('map').open){if(mb===3)mb=ABA(sit.b);drawMap()}}
-function le(){SH.rele();WO.rele();VB.rele();P=oculto?{}:store.get('ec-progress',{});M=oculto?[]:store.get('ec-mistakes',[]);A=oculto?{}:store.get('ec-at',{});Y=oculto?{}:store.get('ec-days',{});MI.poe(oculto?{}:store.get('ec-missions',{}))}
+function le(){C={...store.get('ec-call',C),r:C.r};SH.rele();WO.rele();VB.rele();P=oculto?{}:store.get('ec-progress',{});M=oculto?[]:store.get('ec-mistakes',[]);A=oculto?{}:store.get('ec-at',{});Y=oculto?{}:store.get('ec-days',{});MI.poe(oculto?{}:store.get('ec-missions',{}))}
 
 /* ---------- recomeçar: apaga o progresso, com volta ---------- */
 const CH=['ec-sh','ec-w','ec-b','ec-progress','ec-at','ec-mistakes','ec-days','ec-missions'],vazio=()=>!Object.keys(P).length&&!M.length;
@@ -128,7 +131,9 @@ addEventListener('click',e=>{if(e.target.closest('.modo'))return troca();const z
   if(k==='pede')c.innerHTML='<p>Erase all your progress?</p><button type="button" data-z="fica">Keep It</button><button type="button" data-z="apaga">Erase</button>';
   else{if(k==='apaga')zera();if(k==='volta')desfaz();const y=$('maps').scrollTop,b=mb;drawMap();tab(b);$('maps').scrollTop=y}});
 
+// outra aba gravou: relê antes que esta grave por cima (29/12/2026)
+let relendo=0;addEventListener('storage',e=>{if(e.key&&!RASTRO.test(e.key))return;clearTimeout(relendo);relendo=setTimeout(le,0)});
 /* ---------- toda abertura começa por aqui ---------- */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)escondido=Date.now();else if(S&&!window.semInicio&&Date.now()-escondido>18e5&&(!document.querySelector('dialog[open]')||h.open&&fase==='toca'))abre()});
 pronto1.then(()=>{pintaModo();if(!window.semInicio)abre()});
-return {abre,vale:w=>palavras().has(w),senhas,outras,soa,rodape,pintaModo,teste:()=>({fase,id:o?.s.id,w:o?.w,j:o?.j,nome:o?.nome,errou,ri,ok5,total:R.length,N,bs:R.map(r=>r.s.b),erros:(C.e||[]).map(x=>x.w),ws:R.map(r=>r.w),primeira:R[0]?.s.id,destino:(R.find(r=>r.ok===false)||R[0])?.s.id,livros:[...new Set(R.map(r=>r.s.b))].length,viva:VIVA.teste(),aberta:h.open})}})();
+return {abre,retoma,vale:w=>palavras().has(w),senhas,outras,soa,rodape,pintaModo,teste:()=>({fase,id:o?.s.id,w:o?.w,j:o?.j,nome:o?.nome,errou,ri,ok5,total:R.length,N,bs:R.map(r=>r.s.b),erros:(C.e||[]).map(x=>x.w),ws:R.map(r=>r.w),primeira:R[0]?.s.id,destino:(R.find(r=>r.ok===false)||R[0])?.s.id,livros:[...new Set(R.map(r=>r.s.b))].length,viva:VIVA.teste(),aberta:h.open})}})();

@@ -31,4 +31,12 @@
    // site sem senha: a chave vem com ele e ninguém digita nada
    try{const a=(await cofre).aberta;if(a){livre=true;const raw=un(a);return entra(raw,await confere(raw))}}catch(e){}
    tela()})();
- if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
+ if('serviceWorker'in navigator&&window.caches){const S=navigator.serviceWorker,tinha=!!S.controller;S.register('sw.js').catch(()=>{});
+   // versão nova: o app abre do aparelho, então é ele que pergunta. O navegador sozinho às vezes não perguntava por mais de 25 s (medido em 29/12/2026).
+   // baixa todos os arquivos ou nenhum, e só recarrega se ele ainda está na entrada, sem nada aberto. No meio de uma rodada, fica para a próxima abertura
+   let indo=false;const nova=async()=>{if(indo||!tinha)return;indo=true;try{const t=await rede('sw.js',{cache:'no-store'}).then(r=>r.ok?r.text():''),V=/const V='([^']+)'/.exec(t)?.[1],l=/CASCA=(\[.*?\]);/.exec(t)?.[1];
+     if(V&&l&&!await (await caches.open(V)).match('./')){await (await caches.open(V)).addAll(JSON.parse(l).map(u=>new Request(u,{cache:'reload'})));for(const k of await caches.keys())if(k.startsWith('ec-')&&!k.startsWith('ec-audio')&&k!==V)await caches.delete(k);
+       const q=typeof CALL!=='undefined'&&CALL.teste();if(q&&q.aberta&&q.fase==='toca'&&document.querySelectorAll('dialog[open]').length===1&&!document.querySelector('.tot input:focus'))location.reload()}}catch(e){}indo=false};
+   pronto.then(()=>setTimeout(nova,800));
+   // app que fica aberto dias no iPhone: procura versão nova ao voltar para a tela
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)nova()});addEventListener('online',nova)}}

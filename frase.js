@@ -128,4 +128,4 @@ async function ia(t,q){if(!await temIA())return null;try{
   s.destroy?.();if(!r)return null;const j=JSON.parse(r),a=x=>String(x).toLowerCase().replace(/[^a-z' ]/g,'').replace(/\s+/g,' ').trim();
   return j.ok||!j.fixed||a(j.fixed)===a(t)?{ok:1}:{t:String(j.fixed).trim(),por:String(j.why||'').trim()||'Look at the green words.'}}catch(e){return null}}
 
-return {passado,es,corrige,idea,novas,ouve,cala,tempos,ia,temIA,pronto:()=>{const f=rc?.onend;f?.()},ouvindo:()=>!!rc,sabe:()=>!!SR,regras:REGRAS.length}})();
+return {passado,es,ing,corrige,idea,novas,ouve,cala,tempos,ia,temIA,pronto:()=>{const f=rc?.onend;f?.()},ouvindo:()=>!!rc,sabe:()=>!!SR,regras:REGRAS.length}})();

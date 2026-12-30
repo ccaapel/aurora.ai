@@ -30,10 +30,10 @@ function som(){const s=sit;load(s).then(u=>{if(sit!==s||au.getAttribute('src'))r
 addEventListener('online',()=>{if(sit&&!au.getAttribute('src')&&st==='idle'){say(mode);som()}});
 let fitted='';
 function fit(){const h=$('h1'),box=$('stage'),k=[sit.id,box.clientWidth,box.clientHeight,document.fonts?.status].join();if(k===fitted)return;fitted=k;h.classList.add('fit');
-  // tela larga: o título enche o palco; busca binária, 8 medidas
+  // título contido (Pedro, 29/12/2026: "podia reduzir e ser mais minimalista"): até 64 px na tela larga e 44 no celular; só diminui se não couber
   if(LARGO.matches){const extra=$('learn').offsetHeight+$('gram').offsetHeight+parseFloat(getComputedStyle($('learn')).marginTop)+4,cabe=s=>{h.style.fontSize=s+'px';return ![...h.children].some(w=>w.offsetWidth>box.clientWidth)&&h.offsetWidth<=box.clientWidth&&h.offsetHeight+extra<=box.clientHeight*.94};
-    let a=30,b=Math.floor(Math.min(box.clientHeight*.8,box.clientWidth*.31));while(a<b){const m=Math.ceil((a+b)/2);if(cabe(m))a=m;else b=m-1}h.style.fontSize=a+'px';h.classList.remove('fit');return}
-  let s=Math.min(132,box.clientWidth*.31);const room=box.clientHeight*.86;h.style.fontSize=s+'px';
+    let a=30,b=64;while(a<b){const m=Math.ceil((a+b)/2);if(cabe(m))a=m;else b=m-1}h.style.fontSize=a+'px';h.classList.remove('fit');return}
+  let s=44;const room=box.clientHeight*.86;h.style.fontSize=s+'px';
   while(s>30&&([...h.children].some(w=>w.offsetWidth>box.clientWidth)||h.offsetHeight+$('learn').offsetHeight+$('gram').offsetHeight+22>room)){s-=3;h.style.fontSize=s+'px'}h.classList.remove('fit')}
 function setMode(m){halt();gravaDia();feito.clear();if(mode==='write')$('q').value='';wait=null;mode=m;st='idle';li=0;missed={};using=false;body.classList.remove('live');body.dataset.mode=m;steps();paint();label();hint();if(sombra)SH.fora()}
 function steps(){rail();const m=P[sit.id]||0;$('steps').innerHTML=MODES.map((k,i)=>'<button type="button" data-m="'+k+'" aria-label="'+k+'" aria-pressed="'+(k===mode)+'" class="'+(k===mode?'on ':'')+(m&(1<<i)?'done':'')+'">'+svg(k)+'<span>'+k+'</span></button>').join('')}
@@ -141,9 +141,9 @@ function drawMap(){const bad=new Set(M.filter(isOpen).map(m=>m.go[0])),todas=ran
   $('maps').innerHTML=[1,2,3].map(b=>'<section id="b'+ABA(b)+'" aria-label="english '+b+'">'+topo(b)+'<div class="book">'+D.lessons.filter(l=>l.b===b).map(l=>'<div class="les'+(l.b===sit.b&&l.n===sit.l?' cur':'')+'"><b>'+l.n+'</b><div><p>'+esc(l.c)+'</p><div>'+S.filter(s=>s.b===b&&s.l===l.n).map(s=>'<button class="sit'+(s===sit?' here':'')+(bits(s.id)===4?' full':'')+(bad.has(s.id)?' fix':'')+'" data-go="'+s.id+'" style="--k:'+s.h+';--p:'+bits(s.id)+'"><i></i>'+esc(s.t)+'</button>').join('')+'</div></div></div>').join('')+'</div><div class="zera"><button type="button" data-tela="'+(sombra?'caixa':'sombra')+'">'+(sombra?'Write And Ask':'Shadowing')+'</button></div>'+CALL.rodape()+'</section>').join('')+'<section id="b3" aria-label="missions">'+MI.lista()+'</section><section id="b5" aria-label="100 words">'+WO.lista()+'</section>';$('mtab').classList.toggle('volta',MI.vencidas()>0);$('mtab').hidden=oculto;CALL.pintaModo();tab(mb)}
 // um livro por vez: english 1 mostra só as 10 lessons dele
 const ABA=b=>b===3?4:b; // a aba 3 é das missões; o English 3 fica na 4 e as palavras na 5
-let mb=1;function tab(b){mb=b;for(const n of [1,2,3,4,5])$('b'+n).hidden=n!==b;document.querySelectorAll('.maptop [data-b]').forEach(x=>{x.classList.toggle('on',+x.dataset.b===b);x.setAttribute('aria-pressed',+x.dataset.b===b)});$('maps').scrollTop=0}
-$('where').onclick=()=>{sossega();mb=ABA(sit.b);drawMap();$('map').showModal();if(sit.l>3)$('maps').querySelector('.les.cur').scrollIntoView({block:'center'})};
-$('mapx').onclick=()=>$('map').close();
+let mb=1;function tab(b){mb=b;for(const n of [1,2,3,4,5])$('b'+n).hidden=n!==b;document.querySelectorAll('.maptop [data-b]').forEach(x=>{x.classList.toggle('on',+x.dataset.b===b);x.setAttribute('aria-pressed',+x.dataset.b===b)});$('maps').scrollTop=0;document.querySelector('.maptop').dataset.t=b===5||b===3?'so':'';$('mt').textContent=b===5?'100 Words':b===3?'Missions':'';NAV.marca({5:'words',3:'missions'}[b]||'lessons')}
+function abreMapa(b){sossega();mb=b||ABA(sit.b);drawMap();$('map').showModal();if(!b&&sit.l>3)$('maps').querySelector('.les.cur').scrollIntoView({block:'center'})}
+$('where').onclick=()=>abreMapa();
 document.querySelector('.maptop').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b)tab(+b.dataset.b)});
 $('maps').onclick=e=>{const b=e.target.closest('[data-go]');if(b){$('map').close();open(S.findIndex(s=>s.id===b.dataset.go),{play:true,mode:b.dataset.mode})}};
 

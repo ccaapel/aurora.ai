@@ -24,7 +24,7 @@
 <div class="glow"></div>
 <div class="app">
   <header class="bp" style="--d:0s">
-    <button class="where" id="where" aria-label="all lessons"><span><b id="wt">&nbsp;</b><small id="wl">&nbsp;</small></span></button>
+    <button class="tog" id="volta" type="button" aria-label="back" data-i="back" data-s="24"></button><button class="where" id="where" aria-label="all lessons"><span><b id="wt">&nbsp;</b><small id="wl">&nbsp;</small></span></button>
     <span class="sp"></span>
     <button class="vel" type="button"></button>
     <button class="tog troca" id="antes" type="button" aria-label="previous situation" data-i="back" data-s="24"></button><button class="tog troca" id="depois" type="button" aria-label="next situation" data-i="fwd" data-s="24"></button>
@@ -53,9 +53,9 @@
       <button class="go" aria-label="send" data-i="send" data-s="22"></button></div>
   </form>
 </div>
-<dialog id="map" aria-label="all lessons"><div class="mapbox"><div class="maptop"><button data-b="1">english 1</button><button data-b="2">english 2</button><button data-b="4">english 3</button><button class="x" id="mapx" aria-label="close" data-i="close" data-s="22"></button><button data-b="5">100 words</button><button type="button" data-aprende id="vtab">verbs</button><button data-b="3" id="mtab">missions</button></div><div class="maps" id="maps"></div></div></dialog>
+<dialog id="map" aria-label="all lessons"><div class="mapbox"><div class="maptop"><button class="x" id="mapx" aria-label="back" data-i="back" data-s="24"></button><b id="mt"></b><button data-b="1">english 1</button><button data-b="2">english 2</button><button data-b="4">english 3</button></div><div class="maps" id="maps"></div></div></dialog>
 <dialog id="mission" aria-label="mission"><div class="glow"></div><div class="mi">
-  <div class="mitop"><b id="mi-n"></b><button type="button" class="vel"></button><button type="button" class="x" id="mi-x" aria-label="close" data-i="close" data-s="22"></button></div>
+  <div class="mitop"><button type="button" class="x" id="mi-x" aria-label="back" data-i="back" data-s="24"></button><b id="mi-n"></b><button type="button" class="vel"></button></div>
   <nav class="path" id="mi-path" aria-label="situations in this mission"></nav>
   <main class="mist" id="mi-stage"></main>
   <div class="mico"><button type="button" class="miring" id="mi-ring" aria-label="start"><canvas id="mi-cv" width="400" height="400"></canvas><svg viewBox="0 0 24 24" id="mi-ico" aria-hidden="true"></svg></button><p id="mi-say" aria-live="polite"></p></div>
@@ -86,5 +86,6 @@
 <script src="aurora.js"></script>
 <script src="verbos.js"></script>
 <script src="inicio.js"></script>
+<script src="menu.js"></script>
 </body>
 </html>
