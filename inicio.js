@@ -100,10 +100,10 @@ h.onclick=e=>{const b=e.target.closest('button');if(!b||b.matches('.modo')||b.di
   if(b.matches('.seg'))return e.detail&&e.timeStamp-quando<450?0:proxima(); // o Next aparece embaixo do dedo: o segundo toque rápido não pula a pergunta
   if(b.matches('.sim')){if(fase==='toca')atende();else if(fase==='fim'){const r=b.getBoundingClientRect();entra(r.x+r.width/2,r.y+r.height/2)}}
   else if(b.matches('.hb')){if(fase==='toca')VIVA.brinca();else repete()}
-  else if(b.dataset.w){if(fase==='fala')escolhe(b);else if(e.timeStamp-quando>450)CT.abre(b.textContent,null,daFrase())}}; // o toque duplo que respondeu não abre o cartão sem querer
+  else if(b.dataset.w){if(fase==='fala')escolhe(b);else if(e.timeStamp-quando>450)CT.abre(b.textContent,null,daFrase(),b)}}; // o toque duplo que respondeu não abre o cartão sem querer
 // um toque em qualquer palavra da frase, ou no significado, abre o cartão. Antes de responder, a que falta não aparece nem na lista
-const daFrase=()=>o.f.w.slice(o.a,o.z).filter((_,i)=>fase!=='fala'||i+o.a!==o.k).map(x=>x[0]);
-q('.hc').addEventListener('click',e=>{if(!/^(fala|errou|certo)$/.test(fase))return;const p=e.target.closest('.tp'),v=e.target.closest('.vao,p');if(p)return CT.abre(p.textContent,null,daFrase());if(v&&fase!=='fala')CT.abre(o.w,null,daFrase())});
+const daFrase=()=>o.f.w.slice(o.a,o.z).map((x,i)=>fase!=='fala'||i+o.a!==o.k?x[0]:'…');
+q('.hc').addEventListener('click',e=>{if(!/^(fala|errou|certo)$/.test(fase))return;const p=e.target.closest('.tp'),v=e.target.closest('.vao,p');if(p)return CT.abre(p.textContent,null,daFrase(),p);if(v&&fase!=='fala')CT.abre(o.w,null,daFrase())});
 /* ---------- aurora: o ser de letras (aurora.js) ---------- */
 const VIVA=AURORA(h,q('.hb'),()=>({fase,vez:ri,vezes,acertos:ok5,total:R.length||1,texto:!o?'aurora':fase==='toca'?R.map(r=>r.f.w[0][0]).slice(0,12).join(''):fase==='fim'?R.map(r=>r.w).join(''):o.f.w.map(x=>x[0]).join('')}));
 function abre(){if(!h.open)h.showModal();toca()}

@@ -3,7 +3,7 @@
    em qualquer situation e na frase dele. O que ela quer dizer em inglês simples, a mesma ideia antes, agora e depois
    (contextos.txt e palavras.txt) e onde ela aparece no curso, com a voz da própria fala. Nome de pessoa mostra só as falas */
 const CT=(()=>{
-let idx=null,falas=[],aberto='',atual=null,dito='',frase=[],peca={};
+let idx=null,falas=[],aberto='',atual=null,dito='',frase=[],peca={},orig=[],gr=[],qual=-1,ult=[];
 const IRR={doing:'do',has:'have',had:'have',does:'do',did:'do',went:'go',goes:'go',gone:'go',got:'get',knew:'know',thought:'think',said:'say',says:'say',saw:'see',came:'come',made:'make',took:'take',told:'tell',gave:'give',am:'be',were:'was',better:'good',people:'people',children:'child',men:'man',women:'woman'};
 const lim=w=>String(w).toLowerCase().replace(/[‘’]/g,"'").replace(/[^a-z0-9'-]/g,'').replace(/^['-]+|['-]+$/g,'');
 function monta(){idx={};for(const x of [...D.words.map(w=>({w:w.w,f:[],m:w.m,t:w.t})),...(D.ctx||[])])if(!idx[x.w])idx[x.w]=x;
@@ -48,23 +48,41 @@ const caixa=document.createElement('dialog');caixa.id='cartao';caixa.setAttribut
 // no meio da voz ou da gravação, a tela de trás fica pausada, nunca 'tocando' sem som (Lupa, 28/12/2026)
 // m: o significado que já estava embaixo da fala; serve para expressão, que não é palavra do cartão
 // fr: as palavras da fala de onde ela veio. Dentro do cartão, todas ficam a um toque; a mais difícil vem primeiro
-function abre(w,m,fr){if(fr)frase=ordena(fr);else if(!caixa.open)frase=[];w=String(w).trim();const ex=/\s/.test(w.trim()),t=ex?w.toLowerCase():lim(w);if(!t)return;if(/^(play|turn|echo)$/.test(st)&&!SH.box.hidden)SH.pausa();halt();WO.cala();const x=ex?null:acha(w);atual=x;aberto=t;falas=ex?[]:doCurso(t,x);const nome=x?x.w:t,sig=m||x?.m,ss=x?.s||D.situa?.[nome]||[],outra=x&&!x.so&&lim(x.w)!==t&&x.w!=='a.m';dito=x?.so?x.w:outra?(/['’]s$/.test(t)?t.replace(/['’]s$/,''):t):nome;if(outra&&dito===lim(x.w))dito=x.w;
+// el: a palavra tocada na tela, para saber qual das duas "to" da frase é. A palavra abre sozinha ou no grupo dela, e os dois ficam a um toque (Pedro, 29/12/2026)
+function lugar(w,ws,el){const t=lim(w.trim().split(/\s+/)[0]);let n=0;if(el){const c=el.closest('.vt,.sh-t,.hc,.dele,.sh-e,.linha'),k=el.classList[0]||el.tagName.toLowerCase();if(c)for(const y of c.querySelectorAll(el.classList[0]?'.'+k:k)){if(y===el)break;if(!y.matches('.som')&&lim(y.textContent)===t)n++}}
+  const l=ws.map((y,k)=>lim(y)===t?k:-1).filter(k=>k>=0);return l[Math.min(n,l.length-1)]??-1}
+const limpo=y=>y.replace(/^["“(]+|[.,!?;:)”"]+$/g,''),junta=(ws,a,z)=>ws.slice(a,z).map((y,k)=>{y=limpo(y);return k===0&&!/^I(['’]|$)/.test(y)&&!acha(y)?.so&&!MAIUS.test(lim(y))?y.toLowerCase():y}).join(' ');
+function abre(w,m,fr,el,ws){if(fr){frase=ordena(fr);orig=fr}else if(!caixa.open){frase=[];orig=[]}w=String(w).trim();if(!w)return;ult=[w,m];let base=ws||orig,k=lugar(w,base,el);
+  // sem frase por trás (lista, revisão): vale a fala do curso que tem a palavra
+  if(k<0&&!/\s/.test(w))for(const a of doCurso(lim(w),acha(w))){const l=a.p.w.map(y=>y.t);if(GR.acha(l,a.k).length){base=l;k=a.k;break}}
+  gr=k<0?[]:GR.acha(base,k).map(x=>({...x,ws:base,t:junta(base,x.a,x.z)}));qual=gr[0]?.fixa&&!m?0:-1;mostra(w,m)}
+const abas=w=>gr.length?'<div class="abas" role="group" aria-label="one word or together">'+[limpo(w),...gr.map(x=>x.t)].map((y,k)=>'<button type="button" data-g="'+(k-1)+'" aria-pressed="'+(k-1===qual)+'"'+(k-1===qual?' class="on"':'')+'>'+esc(k||/^I(['’]|$)/.test(y)||acha(y)?.so?y:y.toLowerCase())+'</button>').join('')+'</div>':'';
+const fecho='<button type="button" class="x" aria-label="close">'+svg('close',22)+'</button>';
+// as falas do curso com o mesmo grupo, menos a que ele está vendo
+function doGrupo(x){const r=[],eu=x.ws.join(' ').split('…').map(y=>y.trim());for(const s of S){for(const p of SH.pedacos(s)){const l=p.w.map(y=>y.t),o=GR.onde(l,x.g);if(o&&GR.acha(l,o[0])[0]?.g===x.g&&l.length<14&&!eu.every(y=>l.join(' ').includes(y))){r.push({s,p,o});break}}if(r.length>7)break}return r.sort((a,b)=>Math.abs(a.p.w.length-7)-Math.abs(b.p.w.length-7)).slice(0,2)}
+/* o grupo: as peças, o trabalho de cada uma, por que andam juntas e onde aparece */
+function grupo(w){const x=gr[qual];halt();WO.cala();atual=null;dito=x.t;falas=doGrupo(x);
+  caixa.innerHTML='<div class="folha">'+abas(w)+'<div class="ftopo"><button type="button" class="pecas" data-p aria-label="hear it">'+x.partes.map(([a,z,j],n)=>(n?'<span class="mais"><i aria-hidden="true">+</i>':'')+'<span class="peca"><b>'+esc(a===x.a?junta(x.ws,a,z):x.ws.slice(a,z).map(limpo).join(' '))+'</b><small>'+esc(j)+'</small></span>'+(n?'</span>':'')).join('')+'</button>'+fecho+'</div>'+
+    '<p class="fg">'+esc(x.g.m)+'</p><p class="liga">'+esc(x.g.y)+'</p><div class="situa">'+x.g.s.map((s,k)=>{const l=s.split(' '),o=GR.onde(l,x.g)||[0,0];return '<button type="button" class="linha" data-s="'+k+'">'+l.map((y,n)=>'<span class="pl'+(n>=o[0]&&n<o[1]?' ela':'')+'">'+esc(y)+'</span>').join(' ')+'</button>'}).join('')+'</div>'+
+    (falas.length?'<div class="curso"><small>In the course</small>'+falas.map((a,k)=>'<button type="button" class="linha" data-l="'+k+'"><small>'+esc(a.s.t)+'</small><span>'+a.p.w.map((y,n)=>n>=a.o[0]&&n<a.o[1]?'<b>'+esc(y.t)+'</b>':esc(y.t)).join(' ')+'</span></button>').join('')+'</div>':'')+'</div>'}
+function mostra(w,m){if(/^(play|turn|echo)$/.test(st)&&!SH.box.hidden)SH.pausa();if(qual>=0){aberto=lim(w);grupo(w)}else if(palavra(w,m)===false)return;if(!caixa.open)caixa.showModal();caixa.scrollTop=0;caixa.querySelector('.aqui')?.scrollIntoView({block:'nearest',inline:'nearest'});WO.diz(dito,qual<0?.6:.8)}
+function palavra(w,m){const ex=/\s/.test(w.trim()),t=ex?w.toLowerCase():lim(w);if(!t)return false;halt();WO.cala();const x=ex?null:acha(w);atual=x;aberto=t;falas=ex?[]:doCurso(t,x);const nome=x?x.w:t,sig=m||x?.m,ss=x?.s||D.situa?.[nome]||[],outra=x&&!x.so&&lim(x.w)!==t&&x.w!=='a.m';dito=x?.so?x.w:outra?(/['’]s$/.test(t)?t.replace(/['’]s$/,''):t):nome;if(outra&&dito===lim(x.w))dito=x.w;
   const base=outra&&dito!==x.w?'<small class="base">from '+esc(x.w)+'</small>':'',mais=frase.length>1?'<div class="fila" role="group" aria-label="words in this line">'+frase.map(y=>'<button type="button" data-f="'+esc(y)+'"'+(lim(y)===t?' class="aqui" aria-current="true"':'')+'>'+esc(/^[A-Z]/.test(y)&&acha(y)?.so?acha(y).w:y.replace(/^["“]+|[.,!?;”"]+$/g,'').toLowerCase().replace(/^i(?='|$)/,'I'))+'</button>').join('')+'</div>':'';
   const tempos=x?'<div class="tres">'+x.t.map((s,k)=>'<button type="button" class="tempo" data-t="'+k+'"><small>'+['Before','Now','Later'][k]+'</small><span>'+(k===1?esc(s):dif(x.t[1],s))+'</span></button>').join('')+'</div>':'';
   const linhas=falas.map((a,k)=>'<button type="button" class="linha" data-l="'+k+'"><small>'+esc(a.s.t)+'</small><span>'+a.p.w.map((y,m)=>m===a.k?'<b>'+esc(y.t)+'</b>':esc(y.t)).join(' ')+'</span></button>').join('');
-  caixa.innerHTML='<div class="folha">'+mais+'<div class="ftopo"><h2>'+'<button type="button" class="ouve" data-p aria-label="hear the word slowly">'+esc(x&&!x.so?dito.replace(/^i(?='|$)/,'I'):dito)+svg('som',26)+'</button>'+base+'</h2><button type="button" class="x" aria-label="close">'+svg('close',22)+'</button></div>'+
+  caixa.innerHTML='<div class="folha">'+abas(w)+mais+'<div class="ftopo"><h2>'+'<button type="button" class="ouve" data-p aria-label="hear the word slowly">'+esc(x&&!x.so?dito.replace(/^i(?='|$)/,'I'):dito)+svg('som',26)+'</button>'+base+'</h2><button type="button" class="x" aria-label="close">'+svg('close',22)+'</button></div>'+
     (sig?'<p class="fg">'+esc(sig)+'</p>':'')+(ss.length?'<div class="situa">'+ss.map((s,k)=>'<button type="button" class="linha" data-s="'+k+'">'+s.split(' ').map(y=>'<span class="pl'+(ehEla(y,x,t)?' ela':'')+'">'+esc(y)+'</span>').join(' ')+'</button>').join('')+'</div>':'')+tempos+(linhas?'<div class="curso"><small>In the course</small>'+linhas+'</div>':sig?'':'')+'</div>';
-  if(!caixa.open)caixa.showModal();caixa.scrollTop=0;caixa.querySelector('.aqui')?.scrollIntoView({block:'nearest',inline:'nearest'});WO.diz(dito,.6)}
+  }
 const ehEla=(y,x,t)=>x?acha(y)===x:t.includes(' ')&&t.split(' ').includes(lim(y));
 // dois toques na mesma palavra em menos de 0,4 s
 let ul={};function dois(e){const n=performance.now(),d=ul.e===e&&n-ul.n<400;ul=d?{}:{e,n};return d}
 function fecha(){halt();WO.cala();SOM.volta();if(caixa.open)caixa.close()}
-caixa.addEventListener('click',e=>{if(e.target===caixa||e.target.closest('.x'))return fecha();const fi=e.target.closest('[data-f]');if(fi)return abre(fi.dataset.f);
-  const pl=e.target.closest('.pl');if(pl&&dois(pl)&&acha(pl.textContent))return abre(pl.textContent);
+caixa.addEventListener('click',e=>{if(e.target===caixa||e.target.closest('.x'))return fecha();const fi=e.target.closest('[data-f]');if(fi)return abre(fi.dataset.f);const ab=e.target.closest('[data-g]');if(ab){if(+ab.dataset.g===qual)return;qual=+ab.dataset.g;return mostra(...ult)}
+  const pl=e.target.closest('.pl');if(pl&&dois(pl)&&acha(pl.textContent))return abre(pl.textContent,null,null,pl,[...pl.closest('.linha').querySelectorAll('.pl')].map(y=>y.textContent));
   if(e.target.closest('[data-p]')){halt();return WO.diz(dito,.6)}const si=e.target.closest('[data-s]');if(si){halt();return WO.diz(si.textContent,.85*vel())}
   const b=e.target.closest('[data-t]'),l=e.target.closest('[data-l]');
   if(b){halt();WO.diz(atual.t[+b.dataset.t])}
   else if(l){const a=falas[+l.dataset.l];WO.cala();halt();SOM.toca(a.s,a.p,null,()=>SOM.volta())}});
 // Esc fecha pelo mesmo caminho. 'close' chega atrasado e calaria a fala que já recomeçou
 caixa.addEventListener('cancel',e=>{e.preventDefault();fecha()});
-return {abre,fecha,acha,dois,peso,maius:w=>{const x=acha(w);return !x||!!x.so||MAIUS.test(x.w)},ordena,teste:()=>({aberto,falas:falas.length,tem:!!atual,frase:[...frase],dito})}})();
+return {abre,fecha,acha,dois,peso,maius:w=>{const x=acha(w);return !x||!!x.so||MAIUS.test(x.w)},ordena,teste:()=>({aberto,falas:falas.length,tem:!!atual||qual>=0,qual,gr:gr.map(x=>x.t),frase:[...frase],dito})}})();

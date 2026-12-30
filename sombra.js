@@ -50,7 +50,7 @@ function acha(){escreve();if(achou!==null){q('.sh-t').querySelectorAll('.w')[W.a
   if(!q('.sh-f').children.length)botoes(W.opcoes().map(([t,f])=>[t,f]));tela('escolhe','repeat','what is missing?');ouve(null,()=>{})}
 // certo ou errado, ensina igual à abertura: a certa em verde, o que ela quer dizer e toda palavra abre o cartão (Pedro, 29/12/2026)
 let quando=0;
-function responde(b){if(fase!=='catch')return;if(alvo===null){if(performance.now()-quando>450)CT.abre(b.textContent,null,[...q('.sh-t').querySelectorAll('.w:not(.som)')].map(x=>x.textContent));return}quando=performance.now();const certa=W.palavra(),bom=b.dataset.f==='='+certa;halt();alvo=null;achou=bom;if(!bom)W.errou();
+function responde(b){if(fase!=='catch')return;if(alvo===null){if(performance.now()-quando>450)CT.abre(b.textContent,null,[...q('.sh-t').querySelectorAll('.w')].map(x=>x.matches('.som')?'…':x.textContent));return}quando=performance.now();const certa=W.palavra(),bom=b.dataset.f==='='+certa;halt();alvo=null;achou=bom;if(!bom)W.errou();
   for(const x of q('.sh-f').children){x.classList.add('lida');x.classList.toggle('certa',x.dataset.f==='='+certa);x.classList.toggle('mal',x===b&&!bom)}
   const n=document.createElement('button');n.type='button';n.className='sim';n.dataset.f='achou';n.textContent='Next';q('.sh-f').append(n);q('.sh-e').innerHTML=W.significado();if(bom)acerto();else anima(q('.sh-t'),[{translate:'0'},{translate:'-12px'},{translate:'12px'},{translate:'0'}],{duration:260});acha()}
 function junto(){escreve();q('.sh-e').innerHTML=W?W.significado():novas();tela('play','pause',VEZES[vz]>1||W?vez('say it together',n+1):'listen');ouve(null,()=>{falou();if(++n<juntas())later(roda,450);else later(()=>sumindo()?vai('cai'):W?W.segue():vai('so'),500)})}
@@ -166,12 +166,12 @@ function fim(){halt();delete L[sit.id];store.set('ec-sh',L);mark(sit.id,8);grava
 
 /* ---------- toques ---------- */
 // um toque: só aquela palavra, devagar. Dois toques: o cartão dela. Na palavra que falta, nada (Pedro, 28/12/2026)
-box.addEventListener('click',e=>{const y0=e.target.closest('.sh-t .w'),fr=()=>[...q('.sh-t').querySelectorAll('.w:not(.som)')].map(x=>x.textContent);
+box.addEventListener('click',e=>{const y0=e.target.closest('.sh-t .w'),fr=()=>[...q('.sh-t').querySelectorAll('.w')].map(x=>x.matches('.som')?'…':x.textContent);
   // na palavra que falta, em Before now later e na lista do fim, um toque já explica
-  if(!swiped&&fase==='catch'&&y0&&!y0.classList.contains('som'))return CT.abre(y0.textContent,null,fr());
-  const sg=e.target.closest('.sig');if(sg&&!swiped)return CT.abre(sg.querySelector('b')?.textContent||q('.sh-t').textContent,null,fr());if(fase==='troca'&&!swiped&&e.target.closest('.sh-t'))return CT.abre(q('.sh-t').textContent);const ft=e.target.closest('.feitas b');if(ft&&!swiped)return CT.abre(ft.textContent,null,[...q('.sh-e').querySelectorAll('.feitas b')].map(x=>x.textContent));
+  if(!swiped&&fase==='catch'&&y0&&!y0.classList.contains('som'))return CT.abre(y0.textContent,null,fr(),y0);
+  const sg=e.target.closest('.sig');if(sg&&!swiped)return CT.abre(sg.querySelector('b')?.textContent||q('.sh-t').textContent,null,fr());if(fase==='troca'&&!swiped&&e.target.closest('.sh-t'))return CT.abre(q('.sh-t').textContent);const ft=e.target.closest('.feitas b');if(ft&&!swiped)return CT.abre(ft.textContent,null,[...q('.sh-e').querySelectorAll('.feitas b')].map(x=>x.textContent),ft);
   const y=y0&&fase!=='catch'&&!y0.classList.contains('som')?y0:null,pw=y||e.target.closest('.dele .pw');
-  if(pw&&!swiped&&CT.dois(pw))return CT.abre(pw.textContent,null,y?fr():[...q('.dele').querySelectorAll('.pw')].map(x=>x.textContent));
+  if(pw&&!swiped&&CT.dois(pw))return CT.abre(pw.textContent,null,y?fr():[...q('.dele').querySelectorAll('.pw')].map(x=>x.textContent),pw);
   if(y&&fase==='eco'&&st==='escolhe'&&meu?.ps)return umaPalavra([...q('.sh-t').querySelectorAll('.w')].indexOf(y));
   if(y&&!swiped&&fase!=='cena'&&fase!=='fim'&&fase!=='cria'&&fase!=='troca')return soPalavra([...q('.sh-t').querySelectorAll('.w')].indexOf(y));
   const z=y||e.target.closest('.dele .pw');if(z&&!swiped)return WO.diz(limpa(z.textContent),.6);const nv=e.target.closest('.novas div');if(nv&&!swiped)return CT.abre(nv.children[0].textContent,nv.children[1].textContent,fr());const b=e.target.closest('[data-f]');if(!b||b===box||swiped)return;const f=b.dataset.f;

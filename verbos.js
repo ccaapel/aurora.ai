@@ -148,8 +148,8 @@ function fim(){nova();modo='fim';h.dataset.m='fim';const l=R.filter(r=>r.tipo!==
   const ver=R.filter(r=>r.tipo==='muda'&&r.ok1===false&&!r.volta).map(r=>txt(r.ok)),pr=LI[(LI.indexOf(li)+1)%LI.length];x=R.length-1;pontos();q('.pontos b').textContent='';
   q('.vm').innerHTML='<p class="vq">'+esc(li.n)+'</p><h2 class="vt">'+n+' of '+l.length+'</h2>'+(ver.length?'<div class="vl">'+[...new Set(ver)].map(y=>'<button type="button" class="linha" data-diz="'+esc(y)+'"><span>'+esc(y)+'</span></button>').join('')+'</div>':'');
   q('.vf').innerHTML='<button type="button" data-v="comeca">Again</button><button type="button" class="sim" data-li="'+pr.id+'">'+C1(pr.n)+'</button>';acerto(3)}
-const palavras=()=>[...h.querySelectorAll('.vt .tp,.vt .cheio')].map(y=>y.textContent);
-h.onclick=e=>{const p=e.target.closest('.vt .tp,.vt .cheio');if(p){if(h.classList.contains('ouvindo')){para();if(q('.vo'))q('.vo').textContent='Tap to speak'}return CT.abre(p.textContent,null,palavras())}
+const palavras=()=>[...h.querySelectorAll('.vt .tp,.vt .vao')].map(y=>y.matches('.vao:not(.cheio)')?'…':y.textContent);
+h.onclick=e=>{const p=e.target.closest('.vt .tp,.vt .cheio');if(p){if(h.classList.contains('ouvindo')){para();if(q('.vo'))q('.vo').textContent='Tap to speak'}return CT.abre(p.textContent,null,palavras(),p)}
   const b=e.target.closest('button');if(!b||b.type==='submit'||modo!=='ver'&&!b.matches('[data-v=volta]')&&e.detail&&e.timeStamp-nasceu<400)return;const d=b.dataset;
   if(d.n){const l=LI.filter(l=>l.b===+d.n);li=l.find(y=>!B[y.id])||l.find(devendo)||l[0];return ver()}if(d.li){li=LI.find(l=>l.id===d.li);return ver()}if(d.t){t=d.t;return frase()}if(d.forma){forma=d.forma;return frase()}if(d.w){w=d.w;return frase()}if(d.o)return escolhe(b);if(d.diz){halt();return WO.diz(d.diz)}
   // o Next nasce embaixo do dedo: o segundo toque rápido não pula a pergunta
